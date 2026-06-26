@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дневник питания</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f6f3ee; --card:#fff; --ink:#2a2622; --muted:#8a8278;
+  --line:#e5dfd5; --accent:#4a7359; --asoft:#e4ede7; --red:#c45b3a;
+  --cal-yellow:#f5c842; --cal-green:#4a7359; --cal-red:#c45b3a;
+  --topbar-bg:rgba(246,243,238,.92);
+  --r:10px; --mw:240px;
+}
+[data-theme="dark"]{
+  --bg:#1c1a17; --card:#28251f; --ink:#ece7df; --muted:#948c7e;
+  --line:#3a352c; --accent:#6fa787; --asoft:#2e3a32; --red:#e07457;
+  --topbar-bg:rgba(28,26,23,.92);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;overflow-x:hidden;transition:background .25s,color .25s;}
+
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;z-index:100;transition:opacity .3s;}
+#overlay.open{opacity:1;pointer-events:all;}
+
+#menu{position:fixed;top:0;left:0;height:100%;width:var(--mw);background:var(--card);z-index:101;
+  transform:translateX(calc(-1 * var(--mw)));transition:transform .35s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;border-right:1px solid var(--line);}
+#menu.open{transform:translateX(0);}
+.menu-logo{padding:26px 20px 18px;border-bottom:1px solid var(--line);}
+.menu-logo h2{font-size:1.05rem;color:var(--accent);}
+.menu-logo p{font-size:.75rem;color:var(--muted);margin-top:2px;}
+.menu-logo .menu-user{margin-top:8px;font-size:.78rem;color:var(--accent);font-weight:600;}
+.menu-nav{flex:1;padding:10px 0;overflow-y:auto;}
+.menu-sep{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:12px 20px 4px;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 20px;cursor:pointer;font-size:.9rem;
+  border-left:3px solid transparent;transition:all .15s;}
+.nav-item:hover{background:var(--asoft);}
+.nav-item.active{border-left-color:var(--accent);background:var(--asoft);color:var(--accent);font-weight:500;}
+.nav-item .icon{font-size:1rem;width:20px;text-align:center;}
+.menu-bottom{padding:14px 20px;border-top:1px solid var(--line);}
+.support-btn{width:100%;padding:10px;background:var(--asoft);color:var(--accent);border:none;border-radius:8px;
+  font-size:.9rem;cursor:pointer;transition:opacity .15s;}
+.support-btn:hover{opacity:.8;}
+
+#topbar{position:sticky;top:0;z-index:50;background:var(--topbar-bg);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;height:52px;}
+#menuBtn{background:none;border:none;cursor:pointer;font-size:1.4rem;padding:4px;color:var(--ink);line-height:1;}
+#topTitle{font-size:1rem;font-weight:600;}
+.topbar-right{margin-left:auto;display:flex;gap:8px;}
+
+.wrap{max-width:780px;margin:0 auto;padding:18px 16px;}
+.page{display:none;}
+.page.active{display:block;}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px;}
+.card h2{font-size:1rem;font-weight:600;margin-bottom:12px;}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.card-head h2{margin-bottom:0;}
+
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:110px;}
+.field label{font-size:.75rem;color:var(--muted);}
+input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{
+  padding:8px 10px;border:1px solid var(--line);border-radius:8px;
+  font-size:.92rem;background:var(--card);color:var(--ink);width:100%;
+  font-family:inherit;}
+textarea{resize:vertical;min-height:90px;}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--asoft);border-color:var(--accent);}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8278' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;padding-right:30px;}
+
+.theme-toggle{display:flex;align-items:center;justify-content:space-between;padding:11px 20px;border-top:1px solid var(--line);}
+.theme-toggle span{font-size:.85rem;color:var(--muted);}
+.switch{position:relative;width:42px;height:24px;background:var(--line);border-radius:20px;cursor:pointer;transition:background .2s;flex-shrink:0;}
+.switch.on{background:var(--accent);}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .2s;}
+.switch.on::after{transform:translateX(18px);}
+
+.btn{padding:8px 16px;border:none;border-radius:8px;font-size:.9rem;cursor:pointer;transition:opacity .15s;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{opacity:.82;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-secondary{background:var(--asoft);color:var(--accent);}
+.btn-danger{background:none;color:var(--red);padding:4px 8px;font-size:.95rem;border:none;cursor:pointer;}
+.btn-outline{background:none;border:1px solid var(--line);color:var(--ink);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:.88rem;}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;}
+.stat{background:var(--asoft);border-radius:8px;padding:10px;text-align:center;}
+.stat .val{font-size:1.3rem;font-weight:700;}
+.stat .lbl{font-size:.7rem;color:var(--muted);}
+.stat.over .val{color:var(--red);}
+.prog-bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--accent);transition:width .3s;}
+.prog-fill.over{background:var(--red);}
+.prog-label{font-size:.78rem;color:var(--muted);margin-top:5px;}
+
+table{width:100%;border-collapse:collapse;font-size:.88rem;}
+th,td{text-align:left;padding:7px 5px;border-bottom:1px solid var(--line);}
+th{color:var(--muted);font-size:.72rem;text-transform:uppercase;font-weight:500;}
+td.r,th.r{text-align:right;}
+tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
+.empty{color:var(--muted);font-size:.88rem;padding:10px 0;text-align:center;}
+
+.ac-wrap{position:relative;}
+.dropdown{position:absolute;top:calc(100% + 2px);left:0;right:0;z-index:300;
+  background:var(--card);border:1px solid var(--line);border-radius:8px;
+  max-height:200px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,.1);display:none;}
+.dropdown.show{display:block;}
+.dd-item{padding:9px 12px;cursor:pointer;font-size:.88rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);}
+.dd-item:last-child{border-bottom:none;}
+.dd-item:hover{background:var(--asoft);}
+.dd-item small{color:var(--muted);}
+
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.cal-header h3{font-size:1rem;}
+.cal-nav{background:none;border:1px solid var(--line);border-radius:8px;padding:5px 14px;cursor:pointer;font-size:.9rem;color:var(--ink);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-dow{text-align:center;font-size:.7rem;color:var(--muted);padding:4px 0;font-weight:500;}
+.cal-day{border-radius:8px;padding:6px 5px;min-height:62px;border:2px solid transparent;
+  font-size:.78rem;cursor:pointer;background:var(--card);transition:border-color .15s, background .2s;
+  display:flex;flex-direction:column;gap:2px;}
+.cal-day:hover{border-color:var(--accent);}
+.cal-day.today{border-color:var(--accent);}
+.cal-day.selected{outline:2px solid var(--accent);outline-offset:1px;}
+.cal-day.other-month{opacity:.3;pointer-events:none;}
+.cal-day .day-num{font-weight:600;font-size:.82rem;}
+.cal-day .day-cal{font-size:.7rem;}
+
+.cal-day.cal-yellow{background:#fffbe6;border-color:#f5c842;}.cal-day.cal-yellow .day-cal{color:#b8920a;}
+.cal-day.cal-green{background:#e4ede7;border-color:#4a7359;}.cal-day.cal-green .day-cal{color:#4a7359;}
+.cal-day.cal-red{background:#fdecea;border-color:#c45b3a;}.cal-day.cal-red .day-cal{color:#c45b3a;}
+[data-theme="dark"] .cal-day.cal-yellow{background:#3a3318;border-color:#f5c842;}[data-theme="dark"] .cal-day.cal-yellow .day-cal{color:#f5c842;}
+[data-theme="dark"] .cal-day.cal-green{background:#26352c;border-color:#6fa787;}[data-theme="dark"] .cal-day.cal-green .day-cal{color:#6fa787;}
+[data-theme="dark"] .cal-day.cal-red{background:#3a261f;border-color:#e07457;}[data-theme="dark"] .cal-day.cal-red .day-cal{color:#e07457;}
+
+.prod-filter{margin-bottom:10px;display:flex;gap:8px;}
+.prod-filter input{flex:1;}
+.prod-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.88rem;}
+.prod-row:last-child{border-bottom:none;}
+.prod-name{flex:1;}
+.prod-nums{color:var(--muted);font-size:.78rem;text-align:right;}
+
+.reco-left{font-size:.92rem;margin-bottom:10px;}
+.reco-left b{color:var(--accent);}
+.reco-list{display:flex;flex-direction:column;gap:8px;}
+.reco-item{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:var(--asoft);border-radius:8px;font-size:.88rem;}
+.reco-item .reco-cal{color:var(--accent);font-weight:600;font-size:.82rem;}
+.reco-empty{font-size:.88rem;color:var(--muted);}
+.reco-over{color:var(--red);font-weight:600;}
+
+.upload-zone{border:2px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;cursor:pointer;transition:border-color .2s;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);}
+.upload-zone p{color:var(--muted);font-size:.9rem;margin-top:6px;}
+
+.diet-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+.diet-tab{padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);
+  font-size:.85rem;cursor:pointer;transition:all .15s;}
+.diet-tab:hover{border-color:var(--accent);}
+.diet-tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.diet-card{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:10px;}
+.diet-card-head{padding:12px 16px;background:var(--asoft);display:flex;justify-content:space-between;align-items:center;}
+.diet-card-head h3{font-size:.95rem;font-weight:600;}
+.diet-card-body{padding:14px 16px;}
+.meal-block{margin-bottom:10px;}
+.meal-block:last-child{margin-bottom:0;}
+.meal-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;}
+.meal-text{font-size:.9rem;}
+.diet-edit-area{display:none;}
+.diet-edit-area.show{display:block;}
+
+#prodEditModal{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.35);}
+#prodEditModal.show{display:flex;}
+#prodEditModal .modal-box{background:var(--card);border-radius:var(--r);border:1px solid var(--line);width:100%;max-width:520px;box-shadow:0 8px 32px rgba(0,0,0,.14);overflow:hidden;}
+
+.chart-wrap{position:relative;overflow:visible;}
+.chart-svg{display:block;}
+.chart-bar{transition:opacity .15s;}
+.chart-tooltip{position:absolute;background:var(--card);color:var(--ink);border:1px solid var(--line);
+  font-size:.8rem;padding:14px 16px;border-radius:10px;pointer-events:none;width:260px;
+  opacity:0;transition:opacity .12s;z-index:50;box-shadow:0 6px 22px rgba(0,0,0,.14);}
+.chart-tooltip.show{opacity:1;}
+.chart-tooltip .tt-title{font-size:.74rem;color:var(--muted);margin-bottom:3px;}
+.chart-tooltip .tt-total{font-weight:700;font-size:1.05rem;color:var(--accent);margin-bottom:10px;}
+.chart-tooltip .tt-list{display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);padding-top:9px;}
+.chart-tooltip .tt-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.76rem;}
+.chart-tooltip .tt-row span:first-child{color:var(--ink);flex:1;line-height:1.35;word-break:break-word;}
+.chart-tooltip .tt-row span:last-child{color:var(--muted);white-space:nowrap;flex-shrink:0;}
+.chart-axis-label{font-size:.62rem;fill:var(--muted);}
+.chart-empty{font-size:.85rem;color:var(--muted);text-align:center;padding:30px 0;}
+
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
+.ach-card{border:1px solid var(--line);border-radius:10px;padding:14px 12px;text-align:center;transition:opacity .2s;}
+.ach-card.locked{opacity:.4;}
+.ach-icon{font-size:1.8rem;margin-bottom:8px;}
+.ach-name{font-size:.85rem;font-weight:600;margin-bottom:4px;}
+.ach-desc{font-size:.74rem;color:var(--muted);}
+.ach-progress{margin-top:8px;height:5px;background:var(--line);border-radius:4px;overflow:hidden;}
+.ach-progress-fill{height:100%;background:var(--accent);}
+
+#supportModal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;}
+#supportModal .modal-box{background:var(--card);border-radius:var(--r);border:1px solid var(--line);
+  width:100%;max-width:480px;box-shadow:0 8px 32px rgba(0,0,0,.14);overflow:hidden;}
+.modal-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
+.modal-head h3{font-size:1rem;font-weight:600;}
+.modal-body{padding:18px;}
+.modal-body .field{margin-bottom:12px;}
+.modal-body .field:last-child{margin-bottom:0;}
+.char-count{font-size:.72rem;color:var(--muted);text-align:right;margin-top:3px;}
+.char-count.warn{color:var(--red);}
+.modal-foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;}
+#supportModal{display:none;}
+#supportModal.show{display:flex;}
+
+.field-err{font-size:.75rem;color:var(--red);margin-top:3px;display:none;}
+.field-err.show{display:block;}
+
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(70px);
+  background:#2a2622;color:#ece7df;padding:10px 22px;border-radius:8px;
+  font-size:.88rem;z-index:999;transition:transform .28s;pointer-events:none;white-space:nowrap;
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 18px rgba(0,0,0,.35);}
+[data-theme="dark"] #toast{background:#3a352c;color:#ece7df;border-color:rgba(255,255,255,.1);}
+#toast.show{transform:translateX(-50%) translateY(0);}
+
+#authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);}
+.auth-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px 28px;width:100%;max-width:380px;box-shadow:0 4px 24px rgba(0,0,0,.06);}
+.auth-box h1{font-size:1.25rem;text-align:center;margin-bottom:22px;}
+.auth-sub{text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:22px;}
+.auth-tabs{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:22px;}
+.auth-tab{flex:1;text-align:center;padding:9px 0;font-size:.88rem;cursor:pointer;color:var(--muted);transition:all .15s;}
+.auth-tab.active{background:var(--accent);color:#fff;}
+.auth-note{text-align:center;font-size:.74rem;color:var(--muted);margin-top:18px;}
+.auth-submit{width:100%;margin-top:10px;justify-content:center;}
+
+.meal-select{display:flex;gap:6px;flex-wrap:wrap;}
+.meal-pill{padding:7px 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);
+  font-size:.85rem;cursor:pointer;transition:all .15s;user-select:none;}
+.meal-pill:hover{border-color:var(--accent);}
+.meal-pill.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.meal-section{margin-bottom:18px;}
+.meal-section:last-child{margin-bottom:0;}
+.meal-section-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.meal-section-head h3{font-size:.95rem;font-weight:600;}
+.meal-section-head .meal-emoji{font-size:1.05rem;}
+.meal-subtotal{margin-left:auto;font-size:.78rem;color:var(--muted);}
+.meal-subtotal b{color:var(--accent);}
+.meal-empty{color:var(--muted);font-size:.84rem;padding:6px 0;}
+
+.water-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.water-total{font-size:.85rem;color:var(--muted);}
+.water-total b{color:var(--accent);font-size:1.05rem;}
+.glasses{display:flex;flex-wrap:wrap;gap:8px;}
+.glass{width:34px;height:44px;cursor:pointer;position:relative;transition:transform .12s;flex-shrink:0;}
+.glass:hover{transform:translateY(-2px);}
+.glass svg{width:100%;height:100%;display:block;}
+.glass .g-water{transition:all .2s;}
+.glass-add{width:34px;height:44px;border:2px dashed var(--line);border-radius:6px;background:none;cursor:pointer;
+  color:var(--muted);font-size:1.3rem;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;}
+.glass-add:hover{border-color:var(--accent);color:var(--accent);}
+
+.micro-fields{border-top:1px dashed var(--line);margin-top:14px;padding-top:12px;}
+.micro-fields-title{font-size:.8rem;color:var(--muted);margin-bottom:10px;font-weight:500;}
+.micro-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;}
+.micro-grid .field label{font-size:.72rem;}
+.micro-toggle{cursor:pointer;color:var(--accent);font-size:.82rem;user-select:none;display:inline-flex;align-items:center;gap:5px;}
+.micro-collapsed{display:none;}
+.micro-table{width:100%;border-collapse:collapse;}
+.micro-table td{padding:9px 4px;border-bottom:1px solid var(--line);vertical-align:middle;}
+.micro-table tr:last-child td{border-bottom:none;}
+.micro-name{font-size:.85rem;white-space:nowrap;width:1%;padding-right:14px!important;}
+.micro-name small{color:var(--muted);font-size:.72rem;}
+.micro-barcell{width:100%;}
+.micro-bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;}
+.micro-bar-fill{height:100%;background:var(--accent);border-radius:6px;transition:width .3s;}
+.micro-bar-fill.over{background:var(--cal-green);}
+.micro-bar-fill.low{background:var(--cal-yellow);}
+.micro-pct{font-size:.84rem;text-align:right;white-space:nowrap;width:1%;padding-left:14px!important;font-variant-numeric:tabular-nums;}
+.micro-caption{font-size:.8rem;color:var(--muted);margin-bottom:12px;}
+
+.profile-result{background:var(--asoft);border-radius:8px;padding:14px 16px;margin-top:4px;}
+.profile-cal{font-size:1.5rem;font-weight:700;color:var(--accent);}
+.profile-cal-lbl{font-size:.78rem;color:var(--muted);margin-bottom:10px;}
+.profile-bmr{font-size:.82rem;color:var(--muted);}
+.profile-norms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px;}
+.profile-norm-item{font-size:.8rem;display:flex;justify-content:space-between;padding:6px 10px;background:var(--card);border-radius:6px;}
+.profile-norm-item span:last-child{color:var(--accent);font-weight:600;}
+
+@media(max-width:500px){
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+  .cal-grid{gap:2px;}
+  .cal-day{min-height:48px;padding:4px 3px;}
+  .prod-nums{display:none;}
+  .micro-name small{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div id="authScreen">
+  <div class="auth-box">
+    <h1>ДНЕВНИК ПИТАНИЯ</h1>
+
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tabLogin">Вход</div>
+      <div class="auth-tab" id="tabRegister">Регистрация</div>
+    </div>
+
+    
+    <div class="auth-form" id="loginForm">
+      <div class="field" style="margin-bottom:12px;">
+        <label>Логин</label>
+        <input type="text" id="loginUsername" autocomplete="username">
+      </div>
+      <div class="field" style="margin-bottom:6px;">
+        <label>Пароль</label>
+        <input type="password" id="loginPassword" autocomplete="current-password">
+      </div>
+      <div class="field-err" id="loginErr"></div>
+      <button class="btn btn-primary auth-submit" id="loginBtn">Войти</button>
+    </div>
+
+    
+    <div class="auth-form" id="registerForm" style="display:none;">
+      <div class="field" style="margin-bottom:12px;">
+        <label>Логин</label>
+        <input type="text" id="regUsername" autocomplete="username">
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Пароль</label>
+        <input type="password" id="regPassword" autocomplete="new-password">
+      </div>
+      <div class="field" style="margin-bottom:6px;">
+        <label>Повторите пароль</label>
+        <input type="password" id="regPassword2" autocomplete="new-password">
+      </div>
+      <div class="field-err" id="regErr"></div>
+      <button class="btn btn-primary auth-submit" id="registerBtn">Зарегистрироваться</button>
+    </div>
+  </div>
+</div>
+
+<div id="appRoot" style="display:none;">
+
+<div id="overlay"></div>
+
+<nav id="menu">
+  <div class="menu-logo">
+    <h2>ДНЕВНИК ПИТАНИЯ</h2>
+    <p class="menu-user" id="menuUserLabel"></p>
+  </div>
+  <div class="menu-nav">
+    <div class="menu-sep">Питание</div>
+    <div class="nav-item active" data-page="journal"><span class="icon">📝</span>Журнал</div>
+    <div class="nav-item" data-page="calendar"><span class="icon">📅</span>Календарь</div>
+    <div class="menu-sep">Продукты</div>
+    <div class="nav-item" data-page="products"><span class="icon">🗂️</span>База продуктов</div>
+    <div class="nav-item" data-page="import" id="navImport"><span class="icon">📥</span>Импорт Excel</div>
+    <div class="menu-sep">Прочее</div>
+    <div class="nav-item" data-page="profile"><span class="icon">👤</span>Профиль</div>
+    <div class="nav-item" data-page="diets"><span class="icon">🥗</span>Диеты</div>
+    <div class="nav-item" data-page="stats"><span class="icon">📊</span>Графики</div>
+    <div class="nav-item" data-page="achievements"><span class="icon">🏆</span>Достижения</div>
+  </div>
+  <div class="theme-toggle">
+    <span>Тёмная тема</span>
+    <div class="switch" id="themeSwitch"></div>
+  </div>
+  <div class="menu-bottom">
+    <button class="support-btn" id="openSupport">Написать в поддержку</button>
+    <button class="support-btn" id="logoutBtn" style="margin-top:8px;">Выйти из аккаунта</button>
+  </div>
+</nav>
+
+<div id="topbar">
+  <button id="menuBtn">☰</button>
+  <span id="topTitle">Журнал</span>
+  <div class="topbar-right">
+    <button class="btn btn-secondary" id="exportAllBtn" style="font-size:.82rem;padding:6px 12px;">↓ Скачать данные</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="supportModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Обращение в поддержку</h3>
+      <button class="btn-danger" id="closeSupport" style="font-size:1.2rem;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Тема обращения</label>
+        <input type="text" id="ticketTitle" placeholder="Коротко опишите суть">
+      </div>
+      <div class="field">
+        <label>Категория проблемы</label>
+        <select id="ticketCategory">
+          <option value="">- Выберите категорию -</option>
+          <option value="Ошибка в работе приложения">Ошибка в работе приложения</option>
+          <option value="Неверные данные по калориям">Неверные данные по калориям</option>
+          <option value="Проблема с импортом файла">Проблема с импортом файла</option>
+          <option value="Предложение по улучшению">Предложение по улучшению</option>
+          <option value="Проблема с синхронизацией данных">Проблема с синхронизацией данных</option>
+          <option value="Вопрос по функционалу">Вопрос по функционалу</option>
+          <option value="Другое">Другое</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Описание <span style="color:var(--muted)">(минимум 50 символов)</span></label>
+        <textarea id="ticketText" placeholder="Подробно опишите проблему или вопрос…"></textarea>
+        <div class="char-count" id="ticketCount">0 / 50</div>
+        <div class="field-err" id="ticketErr">Описание слишком короткое - минимум 50 символов</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" id="closeSupport2">Отмена</button>
+      <button class="btn btn-primary" id="sendTicket">Отправить</button>
+    </div>
+  </div>
+</div>
+
+<div id="prodEditModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Редактировать продукт</h3>
+      <button class="btn-danger" id="closeProdEdit" style="font-size:1.2rem;">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editProdIdx">
+      <div class="field" style="margin-bottom:12px;"><label>Название</label><input type="text" id="editProdName"></div>
+      <div class="row" style="align-items:flex-start;">
+        <div class="field"><label>Ккал/100г</label><input type="number" id="editProdCal" min="0"></div>
+        <div class="field"><label>Белки, г</label><input type="number" id="editProdProt" min="0"></div>
+        <div class="field"><label>Жиры, г</label><input type="number" id="editProdFat" min="0"></div>
+        <div class="field"><label>Углев., г</label><input type="number" id="editProdCarb" min="0"></div>
+      </div>
+      <div class="micro-fields">
+        <div class="micro-toggle" id="editMicroToggle"><span id="editMicroArrow">▸</span> Витамины и минералы (на 100 г)</div>
+        <div class="micro-grid micro-collapsed" id="editMicroGrid" style="margin-top:12px;"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" id="closeProdEdit2">Отмена</button>
+      <button class="btn btn-primary" id="saveProdEdit">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="page active" id="page-journal">
+<div class="wrap">
+  <div class="card">
+    <div class="row" style="align-items:center;margin-bottom:10px;">
+      <div class="field"><label>Дата</label><input type="date" id="logDate"></div>
+      <div class="field" style="max-width:190px;"><label>Цель (ккал/день)</label>
+        <div class="row" style="flex-wrap:nowrap;gap:6px;">
+          <input type="number" id="goalInput" min="0" placeholder="2000">
+          <button class="btn btn-secondary" id="saveGoal">OK</button>
+        </div>
+      </div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat" id="sC"><div class="val" id="svC">0</div><div class="lbl">ккал</div></div>
+      <div class="stat"><div class="val" id="svP">0</div><div class="lbl">белки, г</div></div>
+      <div class="stat"><div class="val" id="svF">0</div><div class="lbl">жиры, г</div></div>
+      <div class="stat"><div class="val" id="svCa">0</div><div class="lbl">углеводы, г</div></div>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+    <div class="prog-label" id="progLabel"></div>
+  </div>
+
+  <div class="card">
+    <h2>Добавить продукт</h2>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Приём пищи</label>
+      <div class="meal-select" id="mealSelect">
+        <div class="meal-pill active" data-meal="breakfast">🌅 Завтрак</div>
+        <div class="meal-pill" data-meal="lunch">☀️ Обед</div>
+        <div class="meal-pill" data-meal="dinner">🌙 Ужин</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field ac-wrap" style="flex:2;">
+        <label>Продукт</label>
+        <input type="text" id="prodSearch" placeholder="Начните вводить…" autocomplete="off">
+        <div class="dropdown" id="prodDropdown"></div>
+      </div>
+      <div class="field" style="max-width:100px;"><label>Граммы</label><input type="number" id="prodGrams" min="1" value="100"></div>
+      <button class="btn btn-primary" id="addEntry">+ Добавить</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Приёмы пищи</h2>
+    <div id="mealSections"></div>
+    <table style="margin-top:24px;">
+      <tfoot><tr><td>Итого за день</td><td class="r" id="totG">0</td><td class="r" id="totC">0</td><td class="r" id="totP">0</td><td class="r" id="totF">0</td><td class="r" id="totCa">0</td><td></td></tr></tfoot>
+    </table>
+    <div class="empty" id="journalEmpty">Записей пока нет - добавьте продукт выше.</div>
+  </div>
+
+  <div class="card" id="waterCard">
+    <div class="water-head">
+      <h2 style="margin-bottom:0;">💧 Вода</h2>
+      <div class="water-total">Выпито: <b id="waterMl">0</b> мл из <span id="waterGoalMl">2000</span> мл</div>
+    </div>
+    <div class="glasses" id="glasses"></div>
+    <div class="prog-label" style="margin-top:8px;">Один стакан - 250 мл. Нажмите на стакан, чтобы отметить выпитую воду.</div>
+  </div>
+
+  <div class="card" id="recoCard" style="display:none;">
+    <h2>Рекомендации на сегодня</h2>
+    <div id="recoBody"></div>
+  </div>
+</div>
+</div>
+
+<div class="page" id="page-calendar">
+<div class="wrap">
+  <div class="card">
+    <div class="cal-header">
+      <button class="cal-nav" id="calPrev">&#8249;</button>
+      <h3 id="calMonthLabel"></h3>
+      <button class="cal-nav" id="calNext">&#8250;</button>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:.75rem;color:var(--muted);margin-bottom:10px;">
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:#fffbe6;border:1px solid #f5c842;display:inline-block;"></span>50–89% цели</span>
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:#e4ede7;border:1px solid #4a7359;display:inline-block;"></span>90–110% цели</span>
+      <span style="display:flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:3px;background:#fdecea;border:1px solid #c45b3a;display:inline-block;"></span>&gt;110% цели</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+  <div class="card cal-detail" id="calDetail" style="display:none;">
+    <h2 id="calDetailTitle"></h2>
+    <div class="stat-grid" id="calDetailStats"></div>
+    <div id="calMealSections" style="margin-bottom:12px;"></div>
+    <div class="empty" id="calEmpty">Нет записей за этот день.</div>
+    <div id="calWaterCard" style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+      <div class="water-head">
+        <h3 style="font-size:.95rem;font-weight:600;">💧 Вода</h3>
+        <div class="water-total" style="margin-left:auto;">Выпито: <b id="calWaterMl">0</b> мл из <span id="calWaterGoalMl">2000</span> мл</div>
+      </div>
+      <div class="glasses" id="calGlasses" style="margin-top:8px;"></div>
+      <div class="prog-label" style="margin-top:6px;">Нажмите на стакан, чтобы отметить выпитую воду за этот день.</div>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label>Приём пищи</label>
+      <div class="meal-select" id="calMealSelect">
+        <div class="meal-pill active" data-meal="breakfast">🌅 Завтрак</div>
+        <div class="meal-pill" data-meal="lunch">☀️ Обед</div>
+        <div class="meal-pill" data-meal="dinner">🌙 Ужин</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field ac-wrap" style="flex:2;">
+        <label>Добавить продукт</label>
+        <input type="text" id="calProdSearch" placeholder="Название…" autocomplete="off">
+        <div class="dropdown" id="calDropdown"></div>
+      </div>
+      <div class="field" style="max-width:100px;"><label>Граммы</label><input type="number" id="calGrams" min="1" value="100"></div>
+      <button class="btn btn-primary" id="calAddEntry">+ Добавить</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="page" id="page-products">
+<div class="wrap">
+  <div class="card">
+    <div class="card-head">
+      <h2>База продуктов</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-secondary" id="exportXlsx" style="font-size:.82rem;padding:6px 12px;">↓ Экспорт XLSX</button>
+        <button class="btn btn-outline" id="restoreDefaultProducts" style="font-size:.82rem;padding:6px 12px;">↺ Восстановить базу</button>
+        <button class="btn" id="clearAllProducts" style="font-size:.82rem;padding:6px 12px;background:none;border:1px solid var(--red);color:var(--red);">🗑 Очистить базу</button>
+      </div>
+    </div>
+    <div class="prod-filter">
+      <input type="text" id="prodFilterInput" placeholder="Поиск по названию…">
+    </div>
+    <div id="prodListWrap"></div>
+  </div>
+  
+  <div class="card" id="barcodeCard">
+    <h2>Добавить продукт по штрих-коду</h2>
+    <div class="row" style="align-items:flex-end;">
+      <div class="field" style="flex:2;">
+        <label>Штрих-код</label>
+        <input type="text" id="barcodeInput" placeholder="Введите штрих-код…" inputmode="numeric" pattern="[0-9]*">
+      </div>
+      <button class="btn btn-primary" id="barcodeSearchBtn">Найти</button>
+    </div>
+    <div id="barcodeResult" style="display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:14px;">
+      <div id="barcodeFoundName" style="font-weight:600;font-size:.95rem;margin-bottom:10px;"></div>
+      <div class="row">
+        <div class="field"><label>Название</label><input type="text" id="barcodeNameEdit"></div>
+        <div class="field"><label>Ккал/100г</label><input type="number" id="barcodeCalEdit" min="0"></div>
+        <div class="field"><label>Белки</label><input type="number" id="barcodeProtEdit" min="0"></div>
+        <div class="field"><label>Жиры</label><input type="number" id="barcodeFatEdit" min="0"></div>
+        <div class="field"><label>Углеводы</label><input type="number" id="barcodeCarbEdit" min="0"></div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn btn-primary" id="barcodeAddBtn">Добавить</button>
+        <button class="btn btn-outline" id="barcodeCancelBtn">Отмена</button>
+      </div>
+    </div>
+    <div id="barcodeError" style="display:none;margin-top:10px;font-size:.85rem;color:var(--red);"></div>
+    <div id="barcodeLoading" style="display:none;margin-top:10px;font-size:.85rem;color:var(--muted);">Загрузка…</div>
+  </div>
+
+  <div class="card">
+    <h2>Добавить продукт вручную</h2>
+    <div class="row">
+      <div class="field" style="flex:2;"><label>Название</label><input type="text" id="newName"></div>
+      <div class="field"><label>Ккал/100г</label><input type="number" id="newCal" min="0"></div>
+      <div class="field"><label>Белки</label><input type="number" id="newProt" min="0"></div>
+      <div class="field"><label>Жиры</label><input type="number" id="newFat" min="0"></div>
+      <div class="field"><label>Углеводы</label><input type="number" id="newCarb" min="0"></div>
+    </div>
+    <div class="micro-fields">
+      <div class="micro-toggle" id="newMicroToggle"><span id="newMicroArrow">▸</span> Витамины и минералы (на 100 г) - необязательно</div>
+      <div class="micro-grid micro-collapsed" id="newMicroGrid" style="margin-top:12px;"></div>
+    </div>
+    <div class="row" style="margin-top:14px;">
+      <button class="btn btn-primary" id="addProduct">Добавить</button>
+    </div>
+  </div>
+
+  
+  <div class="card" id="importCard">
+    <h2>Импорт из Excel</h2>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:12px;">Колонки: <b>Название, Калории, Белки, Жиры, Углеводы</b> (заголовок в первой строке).</p>
+    <div class="upload-zone" id="uploadZone">
+      <div style="font-size:1.8rem;">📂</div>
+      <p>Перетащите .xlsx / .xls файл или нажмите для выбора</p>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none;">
+    </div>
+    <div id="importLog" style="margin-top:12px;font-size:.84rem;color:var(--muted);"></div>
+    <div style="margin-top:10px;">
+      <button class="btn btn-outline" id="downloadTemplate">↓ Скачать шаблон XLSX</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="page" id="page-import" style="display:none!important;"></div>
+
+<div class="page" id="page-diets">
+<div class="wrap">
+  <div class="card">
+    <div class="card-head">
+      <h2>Готовые диеты</h2>
+      <button class="btn btn-secondary" id="addDietBtn" style="font-size:.82rem;padding:6px 12px;">+ Создать</button>
+    </div>
+    <div class="diet-tabs" id="dietTabs"></div>
+    <div id="dietContent"></div>
+  </div>
+  <div class="card diet-edit-area" id="dietEditArea">
+    <h2 id="dietEditTitle">Новая диета</h2>
+    <div class="row" style="margin-bottom:10px;">
+      <div class="field"><label>Название диеты</label><input type="text" id="dietNameInput"></div>
+      <div class="field"><label>Описание / цель</label><input type="text" id="dietDescInput"></div>
+    </div>
+    <div class="field" style="margin-bottom:10px;"><label>Завтрак</label><textarea id="dietBreakfast" placeholder="Что входит в завтрак…"></textarea></div>
+    <div class="field" style="margin-bottom:10px;"><label>Обед</label><textarea id="dietLunch" placeholder="Что входит в обед…"></textarea></div>
+    <div class="field" style="margin-bottom:14px;"><label>Ужин</label><textarea id="dietDinner" placeholder="Что входит в ужин…"></textarea></div>
+    <div class="row">
+      <button class="btn btn-primary" id="saveDietBtn">Сохранить</button>
+      <button class="btn btn-outline" id="cancelDietBtn">Отмена</button>
+      <button class="btn-danger" id="deleteDietBtn" style="margin-left:auto;display:none;">Удалить диету</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="page" id="page-profile">
+<div class="wrap">
+  <div class="card">
+    <h2>Профиль</h2>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:14px;">Укажите данные - на их основе рассчитываются персональные нормы витаминов и минералов, а также рекомендуемая норма калорий.</p>
+    <div class="row" style="margin-bottom:12px;">
+      <div class="field"><label>Пол</label>
+        <select id="profSex">
+          <option value="m">Мужской</option>
+          <option value="f">Женский</option>
+        </select>
+      </div>
+      <div class="field"><label>Возраст, лет</label><input type="number" id="profAge" min="1" max="120"></div>
+      <div class="field"><label>Вес, кг</label><input type="number" id="profWeight" min="1" max="400"></div>
+      <div class="field"><label>Рост, см</label><input type="number" id="profHeight" min="50" max="260"></div>
+    </div>
+    <div class="row" style="margin-bottom:12px;">
+      <div class="field" style="flex:1;"><label>Тип активности</label>
+        <select id="profActivity">
+          <option value="sedentary">Сидячий образ жизни (мало или нет тренировок)</option>
+          <option value="light">Лёгкая активность (1–3 тренировки в неделю)</option>
+          <option value="moderate" selected>Умеренная активность (3–5 тренировок в неделю)</option>
+          <option value="active">Высокая активность (6–7 тренировок в неделю)</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn btn-primary" id="saveProfile">Сохранить</button>
+    </div>
+  </div>
+
+  <div class="card" id="profResultCard" style="display:none;">
+    <h2>Рекомендации</h2>
+    <div class="profile-result">
+      <div class="profile-cal-lbl" id="profCalLbl">Рекомендуемая норма калорий (умеренная активность)</div>
+      <div class="profile-cal"><span id="profCalVal">0</span> ккал/день</div>
+      <div class="profile-bmr" id="profBmrLine"></div>
+      <button class="btn btn-secondary" id="applyCalGoal" style="margin-top:12px;">Применить как цель калорий</button>
+    </div>
+    <h3 style="font-size:.9rem;margin:16px 0 4px;">Ваши дневные нормы микронутриентов</h3>
+    <div class="profile-norms" id="profNorms"></div>
+  </div>
+</div>
+</div>
+
+<div class="page" id="page-stats">
+<div class="wrap">
+  <div class="card">
+    <div class="cal-header">
+      <button class="cal-nav" id="statsPrev">&#8249;</button>
+      <h3 id="statsMonthLabel"></h3>
+      <button class="cal-nav" id="statsNext">&#8250;</button>
+    </div>
+  </div>
+  <div class="card"><h2>Калории, ккал</h2><div class="chart-wrap" id="chartCal"></div></div>
+  <div class="card"><h2>Белки, г</h2><div class="chart-wrap" id="chartProt"></div></div>
+  <div class="card"><h2>Жиры, г</h2><div class="chart-wrap" id="chartFat"></div></div>
+  <div class="card"><h2>Углеводы, г</h2><div class="chart-wrap" id="chartCarb"></div></div>
+  <div class="card"><h2>💧 Вода, мл</h2><div class="chart-wrap" id="chartWater"></div></div>
+  <div class="card">
+    <h2>Витамины и минералы</h2>
+    <div class="micro-caption" id="microTableCaption">Среднесуточное потребление за дни с записями этого месяца в сравнении с дневной нормой.</div>
+    <div id="microTableWrap"></div>
+  </div>
+</div>
+</div>
+
+<div class="page" id="page-achievements">
+<div class="wrap">
+  <div class="card">
+    <h2>Достижения</h2>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:14px;">Выполняйте задачи, чтобы открывать новые достижения.</p>
+    <div class="ach-grid" id="achGrid"></div>
+  </div>
+</div>
+</div>
+
+<script>
+
+function getUsers(){ return JSON.parse(localStorage.getItem('dp2_users')||'{}'); }
+function setUsers(u){ localStorage.setItem('dp2_users', JSON.stringify(u)); }
+
+async function hashPass(pass){
+  const enc=new TextEncoder().encode(pass);
+  const buf=await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+const tabLogin=document.getElementById('tabLogin'), tabRegister=document.getElementById('tabRegister');
+const loginForm=document.getElementById('loginForm'), registerForm=document.getElementById('registerForm');
+tabLogin.onclick=()=>{tabLogin.classList.add('active');tabRegister.classList.remove('active');loginForm.style.display='block';registerForm.style.display='none';};
+tabRegister.onclick=()=>{tabRegister.classList.add('active');tabLogin.classList.remove('active');registerForm.style.display='block';loginForm.style.display='none';};
+
+document.getElementById('registerBtn').onclick=async()=>{
+  const u=document.getElementById('regUsername').value.trim();
+  const p=document.getElementById('regPassword').value;
+  const p2=document.getElementById('regPassword2').value;
+  const err=document.getElementById('regErr');
+  err.classList.remove('show');
+  if(u.length<3){err.textContent='Логин должен быть не короче 3 символов';err.classList.add('show');return;}
+  if(p.length<4){err.textContent='Пароль должен быть не короче 4 символов';err.classList.add('show');return;}
+  if(p!==p2){err.textContent='Пароли не совпадают';err.classList.add('show');return;}
+  const users=getUsers();
+  if(users[u]){err.textContent='Такой логин уже занят';err.classList.add('show');return;}
+  users[u]={hash: await hashPass(p)};
+  setUsers(users);
+  loginAs(u);
+};
+
+document.getElementById('loginBtn').onclick=async()=>{
+  const u=document.getElementById('loginUsername').value.trim();
+  const p=document.getElementById('loginPassword').value;
+  const err=document.getElementById('loginErr');
+  err.classList.remove('show');
+  const users=getUsers();
+  if(!users[u]){err.textContent='Пользователь не найден';err.classList.add('show');return;}
+  const hash=await hashPass(p);
+  if(users[u].hash!==hash){err.textContent='Неверный пароль';err.classList.add('show');return;}
+  loginAs(u);
+};
+
+function loginAs(username){
+  localStorage.setItem('dp2_current_user', username);
+  location.reload();
+}
+
+document.getElementById('logoutBtn')?.addEventListener('click',()=>{
+  localStorage.removeItem('dp2_current_user');
+  location.reload();
+});
+
+const currentUser = localStorage.getItem('dp2_current_user');
+if(currentUser){
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('appRoot').style.display='block';
+} else {
+  document.getElementById('appRoot').style.display='none';
+}
+if(currentUser){
+  const lbl=document.getElementById('menuUserLabel');
+  if(lbl) lbl.textContent='Вы вошли как: '+currentUser;
+}
+
+const API_BASE = localStorage.getItem('dp2_api_base')
+  || (location.protocol === 'file:' ? 'http://localhost:3000' : '');
+
+function apiHeaders(){
+  return {
+    'Content-Type':'application/json',
+    'X-User': localStorage.getItem('dp2_current_user') || ''
+  };
+}
+async function apiGet(path, fallback){
+  const res = await fetch(API_BASE + path, { headers: apiHeaders() });
+  if(res.status === 404) return fallback;
+  if(!res.ok) throw new Error('GET '+path+' → HTTP '+res.status);
+  return await res.json();
+}
+function apiPost(path, body){
+  return fetch(API_BASE + path, {
+    method:'POST', headers: apiHeaders(), body: JSON.stringify(body)
+  }).then(res=>{ if(!res.ok) console.warn('POST '+path+' → HTTP '+res.status); })
+    .catch(e=>{ console.warn('POST '+path+' не удался', e);
+      if(typeof toast==='function') toast('Нет связи с сервером'); });
+}
+
+function userPrefix(){
+  const u = localStorage.getItem('dp2_current_user');
+  return u ? `dp2_u_${u}_` : 'dp2_';
+}
+
+const MEM = { products:null, entries:{}, goal:0, diets:null, water:{}, profile:null };
+
+async function DPBoot(){
+  const [prod, ent, goal, diets, water, profile] = await Promise.all([
+    apiGet('/api/products', []).catch(()=>[]),
+    apiGet('/api/entries', {}).catch(()=>({})),
+    apiGet('/api/goal', {goal:0}).catch(()=>({goal:0})),
+    apiGet('/api/diets', []).catch(()=>[]),
+    apiGet('/api/water', {}).catch(()=>({})),
+    apiGet('/api/profile', null).catch(()=>null),
+  ]);
+  MEM.products = (Array.isArray(prod) && prod.length) ? prod : null;
+  MEM.entries  = (ent && typeof ent === 'object') ? ent : {};
+  MEM.goal     = Number(goal && goal.goal) || 0;
+  MEM.diets    = (Array.isArray(diets) && diets.length) ? diets : null;
+  MEM.water    = (water && typeof water === 'object') ? water : {};
+  MEM.profile  = profile || null;
+}
+
+const DP={
+  getProducts:()=>MEM.products,
+  setProducts:v=>{ MEM.products=v; apiPost('/api/products/batch', v); },
+  getEntries:()=>MEM.entries,
+  setEntries:v=>{ MEM.entries=v; apiPost('/api/entries/batch', v); },
+  getGoal:()=>MEM.goal,
+  setGoal:v=>{ MEM.goal=Number(v)||0; apiPost('/api/goal', {goal:MEM.goal}); },
+  getDiets:()=>MEM.diets,
+  setDiets:v=>{ MEM.diets=v; apiPost('/api/diets/batch', v); },
+  getWater:()=>MEM.water,
+  setWater:v=>{ MEM.water=v; apiPost('/api/water', v); },
+  getProfile:()=>MEM.profile,
+  setProfile:v=>{ MEM.profile=v; apiPost('/api/profile', v); },
+};
+
+const MICROS=[
+  {key:'vitA',    name:'Витамин A',  unit:'мкг'},
+  {key:'vitC',    name:'Витамин C',  unit:'мг'},
+  {key:'vitD',    name:'Витамин D',  unit:'мкг'},
+  {key:'vitE',    name:'Витамин E',  unit:'мг'},
+  {key:'vitB6',   name:'Витамин B6', unit:'мг'},
+  {key:'vitB12',  name:'Витамин B12',unit:'мкг'},
+  {key:'folate',  name:'Фолат (B9)', unit:'мкг'},
+  {key:'calcium', name:'Кальций',    unit:'мг'},
+  {key:'iron',    name:'Железо',     unit:'мг'},
+  {key:'magnesium',name:'Магний',    unit:'мг'},
+  {key:'potassium',name:'Калий',     unit:'мг'},
+  {key:'zinc',    name:'Цинк',       unit:'мг'},
+];
+const MICRO_KEYS = MICROS.map(m=>m.key);
+
+const MICRO_COL = m => `${m.name} (${m.unit})`;
+function microExportCols(micros){ const o={}; MICROS.forEach(m=>{ o[MICRO_COL(m)]=Math.round((Number(micros?.[m.key])||0)*100)/100; }); return o; }
+function microFromRow(row){ const o={}; MICROS.forEach(m=>{ o[m.key]=Number(row[MICRO_COL(m)]||row[m.name]||0)||0; }); return o; }
+
+const RDA_MALE   = {vitA:900, vitC:90, vitD:15, vitE:15, vitB6:1.3, vitB12:2.4, folate:400, calcium:1000, iron:8,  magnesium:400, potassium:3400, zinc:11};
+const RDA_FEMALE = {vitA:700, vitC:75, vitD:15, vitE:15, vitB6:1.3, vitB12:2.4, folate:400, calcium:1000, iron:18, magnesium:310, potassium:2600, zinc:8};
+
+function getMicroNorms(profile){
+  const sex = profile?.sex;
+  let base;
+  if(sex==='m') base={...RDA_MALE};
+  else if(sex==='f') base={...RDA_FEMALE};
+  else { base={}; MICRO_KEYS.forEach(k=>base[k]=Math.round((RDA_MALE[k]+RDA_FEMALE[k])/2*100)/100); }
+  const age = Number(profile?.age)||0;
+  if(age){
+    if(age>70) base.vitD = 20;                 
+    if(age>50){ base.vitB6 = sex==='m'?1.7:1.5; } 
+    if(sex==='f' && age>50) base.iron = 8;      
+    if((sex==='f' && age>50) || (sex==='m' && age>70)) base.calcium = 1200;
+  }
+  return base;
+}
+
+const DEFAULT_PRODUCTS=[
+  {name:"Куриная грудка",cal:165,prot:31,fat:3.6,carb:0,portion:150,maxPortion:250,micros:{vitA:9,vitC:0,vitD:0.1,vitE:0.3,vitB6:0.6,vitB12:0.3,folate:4,calcium:15,iron:1,magnesium:29,potassium:256,zinc:1}},
+  {name:"Рис отварной",cal:116,prot:2.2,fat:0.2,carb:25,portion:150,maxPortion:250,micros:{vitA:0,vitC:0,vitD:0,vitE:0.04,vitB6:0.09,vitB12:0,folate:58,calcium:10,iron:1.2,magnesium:12,potassium:35,zinc:0.5}},
+  {name:"Гречка отварная",cal:110,prot:3.6,fat:1.1,carb:21.3,portion:150,maxPortion:250,micros:{vitA:0,vitC:0,vitD:0,vitE:0.1,vitB6:0.08,vitB12:0,folate:14,calcium:7,iron:0.8,magnesium:51,potassium:88,zinc:0.6}},
+  {name:"Яйцо куриное",cal:155,prot:13,fat:11,carb:1.1,portion:55,maxPortion:120,micros:{vitA:160,vitC:0,vitD:2,vitE:1,vitB6:0.17,vitB12:1.1,folate:44,calcium:56,iron:1.8,magnesium:12,potassium:138,zinc:1.3}},
+  {name:"Молоко 2.5%",cal:52,prot:2.8,fat:2.5,carb:4.7,portion:200,maxPortion:300,micros:{vitA:45,vitC:1,vitD:1.2,vitE:0.05,vitB6:0.04,vitB12:0.4,folate:5,calcium:120,iron:0.05,magnesium:11,potassium:146,zinc:0.4}},
+  {name:"Творог 5%",cal:121,prot:17,fat:5,carb:1.8,portion:150,maxPortion:250,micros:{vitA:35,vitC:0.5,vitD:0.1,vitE:0.05,vitB6:0.1,vitB12:1,folate:24,calcium:120,iron:0.4,magnesium:23,potassium:110,zinc:0.5}},
+  {name:"Хлеб пшеничный",cal:265,prot:8.1,fat:3.2,carb:48.8,portion:30,maxPortion:90,micros:{vitA:0,vitC:0,vitD:0,vitE:0.2,vitB6:0.1,vitB12:0,folate:60,calcium:110,iron:3,magnesium:25,potassium:115,zinc:0.8}},
+  {name:"Овсянка на воде",cal:88,prot:3,fat:1.7,carb:15,portion:200,maxPortion:300,micros:{vitA:0,vitC:0,vitD:0,vitE:0.1,vitB6:0.005,vitB12:0,folate:6,calcium:9,iron:0.9,magnesium:26,potassium:61,zinc:0.6}},
+  {name:"Банан",cal:96,prot:1.5,fat:0.2,carb:21.8,portion:120,maxPortion:150,micros:{vitA:3,vitC:8.7,vitD:0,vitE:0.1,vitB6:0.37,vitB12:0,folate:20,calcium:5,iron:0.26,magnesium:27,potassium:358,zinc:0.15}},
+  {name:"Яблоко",cal:47,prot:0.4,fat:0.4,carb:9.8,portion:150,maxPortion:200,micros:{vitA:3,vitC:4.6,vitD:0,vitE:0.18,vitB6:0.04,vitB12:0,folate:3,calcium:6,iron:0.12,magnesium:5,potassium:107,zinc:0.04}},
+  {name:"Картофель отварной",cal:82,prot:2,fat:0.4,carb:16.7,portion:150,maxPortion:250,micros:{vitA:0,vitC:13,vitD:0,vitE:0.01,vitB6:0.3,vitB12:0,folate:10,calcium:8,iron:0.3,magnesium:20,potassium:379,zinc:0.3}},
+  {name:"Лосось",cal:142,prot:19.8,fat:6.3,carb:0,portion:150,maxPortion:200,micros:{vitA:12,vitC:0,vitD:11,vitE:1.1,vitB6:0.6,vitB12:3.2,folate:26,calcium:9,iron:0.3,magnesium:27,potassium:363,zinc:0.4}},
+  {name:"Огурец",cal:15,prot:0.8,fat:0.1,carb:2.8,portion:100,maxPortion:200,micros:{vitA:5,vitC:2.8,vitD:0,vitE:0.03,vitB6:0.04,vitB12:0,folate:7,calcium:16,iron:0.3,magnesium:13,potassium:147,zinc:0.2}},
+  {name:"Помидор",cal:20,prot:1.1,fat:0.2,carb:3.7,portion:100,maxPortion:200,micros:{vitA:42,vitC:13.7,vitD:0,vitE:0.54,vitB6:0.08,vitB12:0,folate:15,calcium:10,iron:0.27,magnesium:11,potassium:237,zinc:0.17}},
+  {name:"Сыр твёрдый",cal:364,prot:25,fat:29.5,carb:0.3,portion:30,maxPortion:60,micros:{vitA:265,vitC:0,vitD:0.6,vitE:0.3,vitB6:0.07,vitB12:1.1,folate:18,calcium:720,iron:0.7,magnesium:28,potassium:98,zinc:3.1}},
+  {name:"Йогурт натуральный 2%",cal:60,prot:5,fat:2,carb:3.5,portion:150,maxPortion:250,micros:{vitA:27,vitC:0.5,vitD:0.1,vitE:0.06,vitB6:0.05,vitB12:0.5,folate:7,calcium:110,iron:0.05,magnesium:12,potassium:155,zinc:0.6}},
+  {name:"Макароны отварные",cal:112,prot:3.5,fat:0.4,carb:23.2,portion:150,maxPortion:250,micros:{vitA:0,vitC:0,vitD:0,vitE:0.06,vitB6:0.05,vitB12:0,folate:7,calcium:7,iron:0.5,magnesium:18,potassium:44,zinc:0.5}},
+  {name:"Говядина тушёная",cal:232,prot:23,fat:15,carb:0,portion:150,maxPortion:220,micros:{vitA:0,vitC:0,vitD:0.1,vitE:0.4,vitB6:0.3,vitB12:2.5,folate:9,calcium:12,iron:2.6,magnesium:19,potassium:290,zinc:5}},
+  {name:"Орехи грецкие",cal:654,prot:15,fat:65,carb:7,portion:25,maxPortion:40,micros:{vitA:1,vitC:1.3,vitD:0,vitE:0.7,vitB6:0.54,vitB12:0,folate:98,calcium:98,iron:2.9,magnesium:158,potassium:441,zinc:3.1}},
+  {name:"Масло растительное",cal:899,prot:0,fat:99.9,carb:0,portion:10,maxPortion:20,micros:{vitA:0,vitC:0,vitD:0,vitE:14,vitB6:0,vitB12:0,folate:0,calcium:0,iron:0,magnesium:0,potassium:0,zinc:0}}
+];
+
+const MEAL_COMBOS=[
+  {items:["Куриная грудка","Рис отварной","Огурец"]},
+  {items:["Куриная грудка","Гречка отварная"]},
+  {items:["Говядина тушёная","Картофель отварной"]},
+  {items:["Лосось","Рис отварной","Помидор"]},
+  {items:["Творог 5%","Банан"]},
+  {items:["Яйцо куриное","Хлеб пшеничный","Помидор"]},
+  {items:["Овсянка на воде","Банан"]},
+  {items:["Макароны отварные","Сыр твёрдый"]},
+  {items:["Йогурт натуральный 2%","Яблоко"]},
+];
+
+const DEFAULT_DIETS=[
+  {id:1,name:"Похудение",desc:"Дефицит калорий, больше белка",
+   breakfast:"Овсянка на воде (150 г) с ягодами, 1 варёное яйцо, зелёный чай без сахара",
+   lunch:"Куриная грудка на гриле (200 г), гречка (100 г), салат из огурцов и помидоров",
+   dinner:"Нежирный творог (150 г), кефир 1% (200 мл), яблоко"},
+  {id:2,name:"Набор массы",desc:"Профицит калорий, акцент на белок и углеводы",
+   breakfast:"Овсянка на молоке (200 г), 3 яйца (омлет), цельнозерновой хлеб (2 ломтика), банан",
+   lunch:"Говядина тушёная (250 г), рис отварной (200 г), салат с маслом, хлеб",
+   dinner:"Творог 9% (200 г) с орехами грецкими (30 г), стакан молока"},
+  {id:3,name:"Средиземноморская",desc:"Рыба, овощи, оливковое масло, злаки",
+   breakfast:"Цельнозерновой хлеб с авокадо и помидором, 2 яйца всмятку, оливки",
+   lunch:"Лосось запечённый (200 г), овощи гриль (кабачок, перец), булгур (100 г)",
+   dinner:"Йогурт натуральный с орехами, свежие овощи, оливковое масло"},
+  {id:4,name:"Низкоуглеводная",desc:"Минимум углеводов, акцент на жиры и белок",
+   breakfast:"Омлет из 3 яиц с сыром твёрдым, авокадо, кофе без сахара",
+   lunch:"Куриная грудка (200 г), брокколи на пару (200 г), сыр твёрдый (30 г)",
+   dinner:"Лосось (200 г), салат из огурцов со сметаной, орехи грецкие (20 г)"},
+  {id:5,name:"Вегетарианская",desc:"Без мяса и рыбы, разнообразие растительного белка",
+   breakfast:"Гречка отварная с молоком, 2 яйца варёных, яблоко",
+   lunch:"Чечевичный суп, цельнозерновой хлеб (2 ломтика), салат из помидоров",
+   dinner:"Творог 5% (150 г) с бананом, стакан кефира"},
+  {id:6,name:"Интервальное голодание",desc:"Окно питания 8 часов (12:00–20:00)",
+   breakfast:"(пропускается) Вода, чёрный кофе или чай без сахара до 12:00",
+   lunch:"Первый приём в 12:00: куриная грудка (200 г), рис (150 г), овощной салат",
+   dinner:"Творог 5% (200 г), горсть орехов, кефир - последний приём до 20:00"},
+  {id:7,name:"DASH-диета",desc:"Снижение давления: меньше соли, больше калия",
+   breakfast:"Овсянка (150 г) с ягодами, обезжиренное молоко (200 мл), банан",
+   lunch:"Индейка варёная (200 г), картофель отварной (150 г), тушёные овощи без соли",
+   dinner:"Йогурт натуральный (150 г), цельнозерновой хлеб, помидор и огурец"},
+];
+
+(async function appMain(){
+if(!currentUser) return;
+try{
+  await DPBoot();
+}catch(e){
+  console.error('Не удалось загрузить данные с сервера', e);
+  alert('Не удалось подключиться к серверу ('+(API_BASE||location.origin)+').\nЗапустите бэкенд и обновите страницу.');
+}
+
+let products = DP.getProducts() || DEFAULT_PRODUCTS.map(p=>({...p, micros:{...p.micros}}));
+if(!DP.getProducts()) DP.setProducts(products);
+let entries = DP.getEntries();
+let diets = DP.getDiets() || DEFAULT_DIETS.map(d=>({...d}));
+if(!DP.getDiets()) DP.setDiets(diets);
+
+function emptyMicros(){ const o={}; MICRO_KEYS.forEach(k=>o[k]=0); return o; }
+function normMicros(src){
+  const o={}; MICRO_KEYS.forEach(k=>o[k]=Number(src?.[k])||0); return o;
+}
+
+let prodChanged=false;
+products.forEach(p=>{
+  if(!p.micros || MICRO_KEYS.some(k=>!(k in p.micros))){
+    const def=DEFAULT_PRODUCTS.find(d=>d.name===p.name);
+    p.micros = def ? {...def.micros} : normMicros(p.micros);
+    prodChanged=true;
+  }
+});
+if(prodChanged) DP.setProducts(products);
+
+let entChanged=false;
+Object.keys(entries).forEach(date=>{
+  (entries[date]||[]).forEach(e=>{
+    if(!e.meal){ e.meal='breakfast'; entChanged=true; }
+    if(!e.micros){
+      const base=products.find(p=>p.name===e.name);
+      const k=(Number(e.grams)||0)/100;
+      e.micros={}; MICRO_KEYS.forEach(mk=>e.micros[mk]=base?Math.round((Number(base.micros?.[mk])||0)*k*10)/10:0);
+      entChanged=true;
+    }
+  });
+});
+if(entChanged) DP.setEntries(entries);
+
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const r1=n=>Math.round(n*10)/10;
+const $=id=>document.getElementById(id);
+const GLASS_ML=250, DEFAULT_GLASSES=8;
+
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+const PAGE_TITLES={journal:'Журнал',calendar:'Календарь',products:'База продуктов',diets:'Диеты',stats:'Графики',achievements:'Достижения',profile:'Профиль'};
+const menu=$('menu'), overlay=$('overlay');
+$('menuBtn').onclick=()=>{menu.classList.add('open');overlay.classList.add('open');};
+overlay.onclick=closeMenu;
+function closeMenu(){menu.classList.remove('open');overlay.classList.remove('open');}
+
+document.querySelectorAll('.nav-item[data-page]').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const pg=el.dataset.page;
+    if(pg==='import'){
+      switchPage('products');
+      
+      requestAnimationFrame(()=>{
+        setTimeout(()=>{
+          $('importCard').scrollIntoView({behavior:'smooth', block:'start'});
+        }, 60);
+      });
+      return;
+    }
+    switchPage(pg);
+    closeMenu();
+  });
+});
+function switchPage(pg){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const navEl=document.querySelector(`.nav-item[data-page="${pg}"]`);
+  if(navEl) navEl.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  $('page-'+pg).classList.add('active');
+  $('topTitle').textContent=PAGE_TITLES[pg]||pg;
+  if(pg==='calendar') renderCalendar();
+  if(pg==='products') renderProductBase();
+  if(pg==='diets') renderDiets();
+  if(pg==='stats') renderStats();
+  if(pg==='achievements') renderAchievements();
+  if(pg==='profile') renderProfile();
+}
+
+$('exportAllBtn').onclick=()=>{
+  const wb=XLSX.utils.book_new();
+  
+  const wsP=XLSX.utils.json_to_sheet(products.map(p=>({Название:p.name,Калории:p.cal,Белки:p.prot,Жиры:p.fat,Углеводы:p.carb,...microExportCols(p.micros)})));
+  XLSX.utils.book_append_sheet(wb,wsP,'Продукты');
+  
+  const allDates=Object.keys(entries).sort();
+  if(allDates.length){
+    const rows=[];
+    allDates.forEach(date=>{
+      (entries[date]||[]).forEach(e=>rows.push({Дата:date,Продукт:e.name,Граммы:e.grams,Ккал:e.cal,Белки:e.prot,Жиры:e.fat,Углеводы:e.carb}));
+    });
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Журнал питания');
+  }
+  
+  const dietRows=diets.map(d=>({Название:d.name,Цель:d.desc,Завтрак:d.breakfast,Обед:d.lunch,Ужин:d.dinner}));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(dietRows),'Диеты');
+  XLSX.writeFile(wb,'дневник_питания.xlsx');
+  toast('Данные скачаны');
+};
+
+function getUsedProductsFrequency(){
+  const freq={};
+  Object.values(entries).forEach(day=>{
+    (day||[]).forEach(e=>{ freq[e.name]=(freq[e.name]||0)+1; });
+  });
+  return freq;
+}
+function getRecentProducts(limit){
+  const freq=getUsedProductsFrequency();
+  const names=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]);
+  return names
+    .map(name=>products.find(p=>p.name===name))
+    .filter(Boolean)
+    .slice(0, limit);
+}
+
+function bindAC(inputId,ddId,onSelect){
+  const inp=$(inputId), dd=$(ddId);
+  let sel=null;
+
+  function showDropdown(matches, emptyState){
+    dd.innerHTML='';
+    if(!matches.length){
+      dd.innerHTML=`<div class="dd-item" style="color:var(--muted)">${emptyState}</div>`;
+      dd.classList.add('show'); return;
+    }
+    matches.forEach(p=>{
+      const div=document.createElement('div');
+      div.className='dd-item';
+      div.innerHTML=`<span>${p.name}</span><small>${p.cal} ккал</small>`;
+      div.onmousedown=ev=>{ev.preventDefault();inp.value=p.name;dd.classList.remove('show');onSelect(p);};
+      dd.appendChild(div);
+    });
+    dd.classList.add('show');
+  }
+
+  function showUsed(){
+    const recent=getRecentProducts(8);
+    if(!recent.length){ dd.classList.remove('show'); return; }
+    dd.innerHTML='<div class="dd-item" style="color:var(--muted);cursor:default;font-size:.74rem;">Часто используемые</div>';
+    recent.forEach(p=>{
+      const div=document.createElement('div');
+      div.className='dd-item';
+      div.innerHTML=`<span>${p.name}</span><small>${p.cal} ккал</small>`;
+      div.onmousedown=ev=>{ev.preventDefault();inp.value=p.name;dd.classList.remove('show');onSelect(p);};
+      dd.appendChild(div);
+    });
+    dd.classList.add('show');
+  }
+
+  inp.addEventListener('focus',()=>{ if(!inp.value.trim()) showUsed(); });
+  inp.addEventListener('input',()=>{
+    sel=null; onSelect(null);
+    const q=inp.value.trim().toLowerCase();
+    if(!q){ showUsed(); return; }
+    const m=products.filter(p=>p.name.toLowerCase().includes(q)).slice(0,12);
+    showDropdown(m, 'Не найдено');
+  });
+  inp.addEventListener('blur',()=>setTimeout(()=>dd.classList.remove('show'),150));
+}
+
+let selProd=null; bindAC('prodSearch','prodDropdown',p=>selProd=p);
+let calSelProd=null; bindAC('calProdSearch','calDropdown',p=>calSelProd=p);
+
+const MEALS=[
+  {key:'breakfast', label:'Завтрак', emoji:'🌅'},
+  {key:'lunch',     label:'Обед',    emoji:'☀️'},
+  {key:'dinner',    label:'Ужин',    emoji:'🌙'},
+];
+function bindMealSelect(containerId, getState, setState){
+  const cont=$(containerId);
+  cont.querySelectorAll('.meal-pill').forEach(pill=>{
+    pill.onclick=()=>{
+      setState(pill.dataset.meal);
+      cont.querySelectorAll('.meal-pill').forEach(p=>p.classList.toggle('active', p===pill));
+    };
+  });
+}
+let selMeal='breakfast';
+bindMealSelect('mealSelect', ()=>selMeal, m=>selMeal=m);
+let calSelMeal='breakfast';
+bindMealSelect('calMealSelect', ()=>calSelMeal, m=>calSelMeal=m);
+
+$('logDate').value=todayStr();
+$('goalInput').value=DP.getGoal()||'';
+$('saveGoal').onclick=()=>{DP.setGoal(Number($('goalInput').value)||0);renderJournal();toast('Цель сохранена');};
+$('logDate').addEventListener('change',renderJournal);
+
+$('addEntry').onclick=()=>{
+  const name=$('prodSearch').value.trim(), grams=Number($('prodGrams').value)||0;
+  if(!name||grams<=0){toast('Укажите продукт и граммы');return;}
+  const p=selProd||products.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(!p){toast('Продукт не найден в базе');return;}
+  addToDay($('logDate').value||todayStr(),p,grams,selMeal);
+  $('prodSearch').value=''; $('prodGrams').value=100; selProd=null;
+  renderJournal();
+};
+
+function addToDay(date,p,grams,meal){
+  if(!entries[date]) entries[date]=[];
+  const k=grams/100;
+  const micros={}; MICRO_KEYS.forEach(mk=>micros[mk]=r1((Number(p.micros?.[mk])||0)*k));
+  entries[date].push({name:p.name,grams,meal:meal||'breakfast',cal:r1(p.cal*k),prot:r1(p.prot*k),fat:r1(p.fat*k),carb:r1(p.carb*k),micros});
+  DP.setEntries(entries);
+}
+
+function removeEntry(date,idx){
+  entries[date].splice(idx,1);
+  if(!entries[date].length) delete entries[date];
+  DP.setEntries(entries);
+  renderJournal();
+  if(calSelDate===date) renderCalDetail(date);
+  renderCalendar();
+}
+
+function sumDay(day){
+  const acc={g:0,c:0,p:0,f:0,ca:0,micros:emptyMicros()};
+  day.forEach(e=>{
+    acc.g+=e.grams; acc.c=r1(acc.c+e.cal); acc.p=r1(acc.p+e.prot); acc.f=r1(acc.f+e.fat); acc.ca=r1(acc.ca+e.carb);
+    MICRO_KEYS.forEach(mk=>acc.micros[mk]=r1(acc.micros[mk]+(Number(e.micros?.[mk])||0)));
+  });
+  return acc;
+}
+
+function renderMealSections(container, date, onRemove){
+  const day=entries[date]||[];
+  container.innerHTML='';
+  let any=false;
+  MEALS.forEach(meal=>{
+    const items=[];
+    day.forEach((e,idx)=>{ if((e.meal||'breakfast')===meal.key) items.push({e,idx}); });
+    if(items.length) any=true;
+    const sub=sumDay(items.map(x=>x.e));
+    const sec=document.createElement('div');
+    sec.className='meal-section';
+    let rows='';
+    if(items.length){
+      rows=`<table>
+        <thead><tr><th>Продукт</th><th class="r">г</th><th class="r">ккал</th><th class="r">Б</th><th class="r">Ж</th><th class="r">У</th><th></th></tr></thead>
+        <tbody>${items.map(({e,idx})=>
+          `<tr><td>${e.name}</td><td class="r">${e.grams}</td><td class="r">${e.cal}</td><td class="r">${e.prot}</td><td class="r">${e.fat}</td><td class="r">${e.carb}</td><td><button class="btn-danger" data-rm="${idx}">✕</button></td></tr>`
+        ).join('')}</tbody></table>`;
+    } else {
+      rows=`<div class="meal-empty">Нет записей</div>`;
+    }
+    sec.innerHTML=`<div class="meal-section-head">
+        <span class="meal-emoji">${meal.emoji}</span><h3>${meal.label}</h3>
+        <span class="meal-subtotal"><b>${sub.c}</b> ккал · Б ${sub.p} · Ж ${sub.f} · У ${sub.ca}</span>
+      </div>${rows}`;
+    sec.querySelectorAll('[data-rm]').forEach(btn=>{
+      btn.onclick=()=>onRemove(Number(btn.dataset.rm));
+    });
+    container.appendChild(sec);
+  });
+  return any;
+}
+
+function renderJournal(){
+  const date=$('logDate').value||todayStr();
+  const day=entries[date]||[];
+  const any=renderMealSections($('mealSections'), date, idx=>removeEntry(date,idx));
+  $('journalEmpty').style.display=any?'none':'block';
+  const tot=sumDay(day);
+  $('totG').textContent=tot.g; $('totC').textContent=tot.c;
+  $('totP').textContent=tot.p; $('totF').textContent=tot.f; $('totCa').textContent=tot.ca;
+  $('svC').textContent=tot.c; $('svP').textContent=tot.p; $('svF').textContent=tot.f; $('svCa').textContent=tot.ca;
+  const goal=DP.getGoal(), fill=$('progFill'), sc=$('sC');
+  if(goal>0){
+    const pct=Math.min(100,(tot.c/goal)*100);
+    fill.style.width=pct+'%';
+    const over=tot.c>goal;
+    fill.classList.toggle('over',over); sc.classList.toggle('over',over);
+    $('progLabel').textContent=`${tot.c} из ${goal} ккал - ${over?'превышение на '+r1(tot.c-goal):'осталось '+r1(goal-tot.c)} ккал`;
+  } else {
+    fill.style.width='0%'; sc.classList.remove('over');
+    $('progLabel').textContent='Установите дневную цель выше';
+  }
+  renderWater(date);
+  renderRecommendations(tot, goal);
+}
+renderJournal();
+
+function getDayWater(date){
+  const w=DP.getWater();
+  const d=w[date];
+  if(!d) return {filled:0, total:DEFAULT_GLASSES};
+  return {filled:Number(d.filled)||0, total:Number(d.total)||DEFAULT_GLASSES};
+}
+function setDayWater(date, filled, total){
+  const w=DP.getWater();
+  if(filled<=0 && total===DEFAULT_GLASSES) delete w[date];
+  else w[date]={filled, total};
+  DP.setWater(w);
+}
+function glassSvg(full){
+  
+  return `<svg viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg">
+    <path d="M6 4 L28 4 L25 40 L9 40 Z" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round"/>
+    ${full?`<path class="g-water" d="M7.4 20 L26.6 20 L25 40 L9 40 Z" fill="#4a90d9" opacity="0.85"/>`:''}
+  </svg>`;
+}
+function renderWaterInto(date, glassesEl, mlEl, goalEl){
+  const {filled,total}=getDayWater(date);
+  glassesEl.innerHTML='';
+  for(let i=1;i<=total;i++){
+    const g=document.createElement('div');
+    g.className='glass';
+    g.title=`Стакан ${i} (${GLASS_ML} мл)`;
+    g.innerHTML=glassSvg(i<=filled);
+    g.onclick=()=>{
+      const cur=getDayWater(date);
+      
+      const newFilled = (i===cur.filled) ? i-1 : i;
+      setDayWater(date, newFilled, cur.total);
+      renderWaterInto(date, glassesEl, mlEl, goalEl);
+    };
+    glassesEl.appendChild(g);
+  }
+  const add=document.createElement('button');
+  add.className='glass-add'; add.title='Добавить стакан'; add.textContent='+';
+  add.onclick=()=>{
+    const cur=getDayWater(date);
+    if(cur.total>=20){toast('Максимум 20 стаканов');return;}
+    setDayWater(date, cur.filled, cur.total+1);
+    renderWaterInto(date, glassesEl, mlEl, goalEl);
+  };
+  glassesEl.appendChild(add);
+  if(mlEl) mlEl.textContent = filled*GLASS_ML;
+  if(goalEl) goalEl.textContent = total*GLASS_ML;
+}
+function renderWater(date){ renderWaterInto(date, $('glasses'), $('waterMl'), $('waterGoalMl')); }
+
+function reasonablePortion(p, capCal){
+  const typical = p.portion || 100;
+  const maxP = p.maxPortion || Math.round(typical*1.8);
+  if(p.cal<=0) return typical;
+  let grams = Math.round(capCal / p.cal * 100);
+  grams = Math.max(10, Math.min(grams, maxP));
+  
+  grams = Math.round(grams/5)*5;
+  return grams;
+}
+
+function portionCals(p, grams){
+  const k=grams/100;
+  return {cal:r1(p.cal*k), prot:r1(p.prot*k), fat:r1(p.fat*k), carb:r1(p.carb*k)};
+}
+
+function renderRecommendations(tot, goal){
+  const card=$('recoCard'), body=$('recoBody');
+  if(!goal || goal<=0){ card.style.display='none'; return; }
+  card.style.display='block';
+
+  const remaining = r1(goal - tot.c);
+
+  if(remaining <= 0){
+    body.innerHTML = `<div class="reco-left">Дневная цель уже выполнена. Превышение: <span class="reco-over">${r1(-remaining)} ккал</span>.</div>
+      <div class="reco-empty">Если вы ещё не наелись - выбирайте лёгкие низкокалорийные продукты: огурцы, помидоры, листовой салат.</div>`;
+    return;
+  }
+
+  let html = `<div class="reco-left">Осталось до цели: <b>${remaining} ккал</b></div>`;
+  const blocks = [];
+
+  
+  const comboResults = [];
+  MEAL_COMBOS.forEach(combo=>{
+    const items = combo.items.map(name=>products.find(p=>p.name===name)).filter(Boolean);
+    if(items.length !== combo.items.length) return; 
+    
+    const totalTypicalCal = items.reduce((s,p)=>s + p.cal*(p.portion||100)/100, 0);
+    if(totalTypicalCal<=0) return;
+    const scale = remaining / totalTypicalCal;
+    
+    const clampedScale = Math.max(0.5, Math.min(scale, 1.4));
+    const parts = items.map(p=>{
+      const grams = reasonablePortion(p, p.cal*(p.portion||100)/100*clampedScale);
+      return {p, grams, vals:portionCals(p, grams)};
+    });
+    const comboCal = r1(parts.reduce((s,x)=>s+x.vals.cal,0));
+    comboResults.push({parts, comboCal, diff:Math.abs(remaining-comboCal)});
+  });
+  comboResults.sort((a,b)=>a.diff-b.diff);
+  const topCombos = comboResults.filter(c=>c.comboCal <= remaining*1.25).slice(0,3);
+
+  if(topCombos.length){
+    blocks.push('<div class="meal-label" style="margin-bottom:6px;">Готовые сочетания</div>');
+    blocks.push('<div class="reco-list">' + topCombos.map(c=>{
+      const desc = c.parts.map(x=>`${x.p.name} ${x.grams} г`).join(' + ');
+      return `<div class="reco-item"><span>${desc}</span><span class="reco-cal">${c.comboCal} ккал</span></div>`;
+    }).join('') + '</div>');
+  }
+
+  
+  const usedInCombos = new Set(topCombos.flatMap(c=>c.parts.map(x=>x.p.name)));
+  const singleCandidates = products
+    .filter(p => p.cal > 0 && !usedInCombos.has(p.name))
+    .map(p => {
+      const grams = reasonablePortion(p, remaining);
+      const vals = portionCals(p, grams);
+      return {p, grams, vals, diff:Math.abs(remaining-vals.cal)};
+    })
+    .sort((a,b)=>a.diff-b.diff)
+    .slice(0, topCombos.length ? 3 : 5);
+
+  if(singleCandidates.length){
+    blocks.push(`<div class="meal-label" style="margin:${topCombos.length?'12px':'0'} 0 6px;">Отдельные продукты</div>`);
+    blocks.push('<div class="reco-list">' + singleCandidates.map(x=>
+      `<div class="reco-item"><span>${x.p.name} · ${x.grams} г</span><span class="reco-cal">${x.vals.cal} ккал</span></div>`
+    ).join('') + '</div>');
+  }
+
+  if(!blocks.length){
+    blocks.push('<div class="reco-empty">Подходящих продуктов в базе не найдено - добавьте новые во вкладке «База продуктов».</div>');
+  }
+
+  html += blocks.join('');
+  body.innerHTML = html;
+}
+
+let calYear=new Date().getFullYear(), calMonth=new Date().getMonth(), calSelDate=null;
+$('calPrev').onclick=()=>{calMonth--;if(calMonth<0){calMonth=11;calYear--;} renderCalendar();};
+$('calNext').onclick=()=>{calMonth++;if(calMonth>11){calMonth=0;calYear++;} renderCalendar();};
+
+$('calAddEntry').onclick=()=>{
+  if(!calSelDate){toast('Выберите день');return;}
+  const name=$('calProdSearch').value.trim(), grams=Number($('calGrams').value)||0;
+  if(!name||grams<=0){toast('Укажите продукт и граммы');return;}
+  const p=calSelProd||products.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(!p){toast('Продукт не найден');return;}
+  addToDay(calSelDate,p,grams,calSelMeal);
+  $('calProdSearch').value=''; $('calGrams').value=100; calSelProd=null;
+  renderCalDetail(calSelDate); renderCalendar();
+};
+
+function calDayColor(dateStr){
+  const goal=DP.getGoal();
+  const day=entries[dateStr];
+  if(!day||!day.length||!goal) return '';
+  const tot=sumDay(day);
+  const pct=(tot.c/goal)*100;
+  if(pct<50) return '';
+  if(pct<90) return 'cal-yellow';
+  if(pct<=110) return 'cal-green';
+  return 'cal-red';
+}
+
+function renderCalendar(){
+  const today=todayStr();
+  const label=new Date(calYear,calMonth,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+  $('calMonthLabel').textContent=label[0].toUpperCase()+label.slice(1);
+  const grid=$('calGrid'); grid.innerHTML='';
+  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d=>{const el=document.createElement('div');el.className='cal-dow';el.textContent=d;grid.appendChild(el);});
+  let dow=new Date(calYear,calMonth,1).getDay(); if(dow===0) dow=7;
+  for(let i=1;i<dow;i++){const el=document.createElement('div');el.className='cal-day other-month';grid.appendChild(el);}
+  const days=new Date(calYear,calMonth+1,0).getDate();
+  for(let d=1;d<=days;d++){
+    const ds=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const day=entries[ds], tot=day&&day.length?sumDay(day):null;
+    const color=calDayColor(ds);
+    const el=document.createElement('div');
+    el.className='cal-day'+(ds===today?' today':'')+(calSelDate===ds?' selected':'')+(color?' '+color:'');
+    el.innerHTML=`<div class="day-num">${d}</div>${tot?`<div class="day-cal">${tot.c} ккал</div>`:''}`;
+    el.onclick=()=>{calSelDate=ds; renderCalendar(); renderCalDetail(ds);};
+    grid.appendChild(el);
+  }
+}
+
+function renderCalDetail(date){
+  const detail=$('calDetail'), day=entries[date]||[];
+  const fmt=new Date(date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+  $('calDetailTitle').textContent=fmt; detail.style.display='block';
+  const tot=sumDay(day);
+  $('calDetailStats').innerHTML=`<div class="stat"><div class="val">${tot.c}</div><div class="lbl">ккал</div></div><div class="stat"><div class="val">${tot.p}</div><div class="lbl">белки</div></div><div class="stat"><div class="val">${tot.f}</div><div class="lbl">жиры</div></div><div class="stat"><div class="val">${tot.ca}</div><div class="lbl">углеводы</div></div>`;
+  const any=renderMealSections($('calMealSections'), date, idx=>{
+    entries[date].splice(idx,1); if(!entries[date].length)delete entries[date];
+    DP.setEntries(entries); renderCalDetail(date); renderCalendar(); renderJournal();
+  });
+  $('calEmpty').style.display=any?'none':'block';
+  renderWaterInto(date, $('calGlasses'), $('calWaterMl'), $('calWaterGoalMl'));
+}
+
+function buildMicroInputs(gridId, prefix){
+  const grid=$(gridId);
+  grid.innerHTML=MICROS.map(m=>
+    `<div class="field"><label>${m.name}, ${m.unit}</label><input type="number" id="${prefix}_${m.key}" min="0" step="any" placeholder="0"></div>`
+  ).join('');
+}
+function readMicroInputs(prefix){
+  const o={}; MICROS.forEach(m=>o[m.key]=Number($(`${prefix}_${m.key}`).value)||0); return o;
+}
+function fillMicroInputs(prefix, micros){
+  MICROS.forEach(m=>$(`${prefix}_${m.key}`).value=(micros&&micros[m.key])?micros[m.key]:'');
+}
+function clearMicroInputs(prefix){ MICROS.forEach(m=>$(`${prefix}_${m.key}`).value=''); }
+buildMicroInputs('newMicroGrid','newMicro');
+buildMicroInputs('editMicroGrid','editMicro');
+function bindMicroToggle(toggleId, arrowId, gridId){
+  $(toggleId).onclick=()=>{
+    const grid=$(gridId), collapsed=grid.classList.toggle('micro-collapsed');
+    $(arrowId).textContent=collapsed?'▸':'▾';
+  };
+}
+bindMicroToggle('newMicroToggle','newMicroArrow','newMicroGrid');
+bindMicroToggle('editMicroToggle','editMicroArrow','editMicroGrid');
+
+$('prodFilterInput').addEventListener('input',renderProductBase);
+$('addProduct').onclick=()=>{
+  const name=$('newName').value.trim(), cal=Number($('newCal').value);
+  if(!name||isNaN(cal)){toast('Укажите название и калорийность');return;}
+  products.push({name,cal,prot:Number($('newProt').value)||0,fat:Number($('newFat').value)||0,carb:Number($('newCarb').value)||0,micros:readMicroInputs('newMicro')});
+  DP.setProducts(products);
+  ['newName','newCal','newProt','newFat','newCarb'].forEach(id=>$(id).value='');
+  clearMicroInputs('newMicro');
+  renderProductBase(); toast('Продукт добавлен');
+};
+$('exportXlsx').onclick=()=>{
+  const ws=XLSX.utils.json_to_sheet(products.map(p=>({Название:p.name,Калории:p.cal,Белки:p.prot,Жиры:p.fat,Углеводы:p.carb,...microExportCols(p.micros)})));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Продукты');
+  XLSX.writeFile(wb,'продукты.xlsx'); toast('Файл скачан');
+};
+$('clearAllProducts').onclick=()=>{
+  if(!confirm('Вы уверены? Все продукты будут удалены. Это действие необратимо.')) return;
+  products=[];
+  DP.setProducts(products);
+  renderProductBase();
+  toast('База продуктов очищена');
+};
+$('restoreDefaultProducts').onclick=()=>{
+  if(!confirm('Восстановить базовый список продуктов? Ваши продукты, которых нет в базовом списке, будут сохранены.')) return;
+  const defaultNames=new Set(DEFAULT_PRODUCTS.map(p=>p.name));
+  const userProducts=products.filter(p=>!defaultNames.has(p.name));
+  products=DEFAULT_PRODUCTS.map(p=>({...p, micros:{...p.micros}})).concat(userProducts);
+  DP.setProducts(products);
+  renderProductBase();
+  toast('Базовые продукты восстановлены');
+};
+function renderProductBase(){
+  const q=$('prodFilterInput').value.toLowerCase();
+  const f=products.filter(p=>!q||p.name.toLowerCase().includes(q));
+  const wrap=$('prodListWrap');
+  if(!f.length){wrap.innerHTML='<div class="empty">Ничего не найдено</div>';return;}
+  wrap.innerHTML='';
+  f.forEach(p=>{
+    const realIdx=products.indexOf(p);
+    const div=document.createElement('div'); div.className='prod-row';
+    div.innerHTML=`<span class="prod-name">${p.name}</span><span class="prod-nums">${p.cal} ккал · Б ${p.prot} · Ж ${p.fat} · У ${p.carb}</span><div style="display:flex;gap:4px;flex-shrink:0;"><button class="btn-outline" style="font-size:.78rem;padding:4px 10px;" data-edit="${realIdx}">Изм.</button><button class="btn-danger" data-del="${realIdx}" title="Удалить">✕</button></div>`;
+    div.querySelector('[data-edit]').onclick=()=>openProdEdit(realIdx);
+    div.querySelector('[data-del]').onclick=()=>{products.splice(realIdx,1);DP.setProducts(products);renderProductBase();toast('Удалён');};
+    wrap.appendChild(div);
+  });
+}
+
+function openProdEdit(idx){
+  const p=products[idx];
+  $('editProdIdx').value=idx;
+  $('editProdName').value=p.name;
+  $('editProdCal').value=p.cal;
+  $('editProdProt').value=p.prot;
+  $('editProdFat').value=p.fat;
+  $('editProdCarb').value=p.carb;
+  fillMicroInputs('editMicro', p.micros);
+  $('editMicroGrid').classList.add('micro-collapsed');
+  $('editMicroArrow').textContent='▸';
+  $('prodEditModal').classList.add('show');
+}
+function closeProdEditModal(){$('prodEditModal').classList.remove('show');}
+$('closeProdEdit').onclick=closeProdEditModal;
+$('closeProdEdit2').onclick=closeProdEditModal;
+$('prodEditModal').onclick=e=>{if(e.target===$('prodEditModal'))closeProdEditModal();};
+$('saveProdEdit').onclick=()=>{
+  const idx=Number($('editProdIdx').value);
+  const name=$('editProdName').value.trim();
+  if(!name){toast('Укажите название');return;}
+  products[idx]={name,cal:Number($('editProdCal').value)||0,prot:Number($('editProdProt').value)||0,fat:Number($('editProdFat').value)||0,carb:Number($('editProdCarb').value)||0,micros:readMicroInputs('editMicro')};
+  DP.setProducts(products);
+  closeProdEditModal();
+  renderProductBase();
+  toast('Продукт обновлён');
+};
+
+const uploadZone=$('uploadZone'), fileInput=$('fileInput');
+uploadZone.onclick=()=>fileInput.click();
+uploadZone.addEventListener('dragover',e=>{e.preventDefault();uploadZone.classList.add('drag');});
+uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop',e=>{e.preventDefault();uploadZone.classList.remove('drag');handleFile(e.dataTransfer.files[0]);});
+fileInput.onchange=e=>handleFile(e.target.files[0]);
+function handleFile(file){
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const wb=XLSX.read(ev.target.result,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+    let added=0,dupes=0,skipped=0; const log=[];
+    rows.forEach(row=>{
+      const name=String(row['Название']||row['название']||row['Name']||'').trim();
+      const cal=parseFloat(row['Калории']||row['калории']||row['Ккал']||row['Cal']||0);
+      if(!name||isNaN(cal)||cal===0){skipped++;return;}
+      const prot=parseFloat(row['Белки']||row['белки']||0)||0;
+      const fat=parseFloat(row['Жиры']||row['жиры']||0)||0;
+      const carb=parseFloat(row['Углеводы']||row['углеводы']||0)||0;
+      const micros=microFromRow(row);
+      const exists=products.find(p=>p.name.toLowerCase()===name.toLowerCase());
+      if(!exists){products.push({name,cal,prot,fat,carb,micros});added++;log.push(`Добавлен: ${name}`);}
+      else{
+        let n=2,nn=name+'_'+n;
+        while(products.find(p=>p.name.toLowerCase()===nn.toLowerCase())){n++;nn=name+'_'+n;}
+        products.push({name:nn,cal,prot,fat,carb,micros});dupes++;log.push(`Дубль: ${name} - сохранён как ${nn}`);
+      }
+    });
+    DP.setProducts(products);
+    localStorage.setItem(userPrefix()+'import_used','1');
+    $('importLog').innerHTML=`<b>Добавлено: ${added}, дублей: ${dupes}, пропущено: ${skipped}</b><br><span style="color:var(--muted)">${log.slice(0,20).join('<br>')}${log.length>20?'<br>…и ещё '+(log.length-20):''}</span>`;
+    toast(`Импортировано: ${added+dupes}`); fileInput.value='';
+    renderProductBase();
+  };
+  reader.readAsArrayBuffer(file);
+}
+$('downloadTemplate').onclick=()=>{
+  const microHdr=MICROS.map(MICRO_COL);
+  const microZeros=MICROS.map(()=>0);
+  const ws=XLSX.utils.aoa_to_sheet([['Название','Калории','Белки','Жиры','Углеводы',...microHdr],['Пример',100,10,5,15,...microZeros]]);
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Шаблон');
+  XLSX.writeFile(wb,'шаблон_продуктов.xlsx'); toast('Шаблон скачан');
+};
+
+let activeDietIdx=0, editingDietId=null;
+function renderDiets(){
+  const tabs=$('dietTabs'), content=$('dietContent');
+  tabs.innerHTML=''; content.innerHTML='';
+  if(!diets.length){content.innerHTML='<div class="empty">Нет диет. Нажмите «+ Создать».</div>';return;}
+  diets.forEach((d,i)=>{
+    const t=document.createElement('div');
+    t.className='diet-tab'+(i===activeDietIdx?' active':'');
+    t.textContent=d.name;
+    t.onclick=()=>{activeDietIdx=i;renderDiets();};
+    tabs.appendChild(t);
+  });
+  const d=diets[activeDietIdx];
+  const card=document.createElement('div'); card.className='diet-card';
+  card.innerHTML=`<div class="diet-card-head"><h3>${d.name}</h3><div style="display:flex;gap:8px;"><button class="btn-outline" id="editDietBtn" style="font-size:.82rem;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:none;cursor:pointer;">Редактировать</button></div></div>
+  <div class="diet-card-body"><p style="font-size:.85rem;color:var(--muted);margin-bottom:12px;">${d.desc}</p>
+  <div class="meal-block"><div class="meal-label">Завтрак</div><div class="meal-text">${d.breakfast}</div></div>
+  <div class="meal-block"><div class="meal-label">Обед</div><div class="meal-text">${d.lunch}</div></div>
+  <div class="meal-block"><div class="meal-label">Ужин</div><div class="meal-text">${d.dinner}</div></div>
+  </div>`;
+  card.querySelector('#editDietBtn').onclick=()=>openDietEdit(d.id);
+  content.appendChild(card);
+}
+$('addDietBtn').onclick=()=>openDietEdit(null);
+$('cancelDietBtn').onclick=()=>closeDietEdit();
+$('deleteDietBtn').onclick=()=>{
+  if(!editingDietId) return;
+  diets=diets.filter(d=>d.id!==editingDietId);
+  DP.setDiets(diets); activeDietIdx=0; closeDietEdit(); renderDiets(); toast('Диета удалена');
+};
+$('saveDietBtn').onclick=()=>{
+  const name=$('dietNameInput').value.trim();
+  if(!name){toast('Укажите название диеты');return;}
+  const obj={
+    id:editingDietId||Date.now(),name,
+    desc:$('dietDescInput').value.trim(),
+    breakfast:$('dietBreakfast').value.trim(),
+    lunch:$('dietLunch').value.trim(),
+    dinner:$('dietDinner').value.trim()
+  };
+  if(editingDietId){const i=diets.findIndex(d=>d.id===editingDietId);if(i>-1)diets[i]=obj;}
+  else{diets.push(obj); activeDietIdx=diets.length-1;}
+  DP.setDiets(diets); closeDietEdit(); renderDiets(); toast('Сохранено');
+};
+function openDietEdit(id){
+  editingDietId=id;
+  const area=$('dietEditArea');
+  if(id){
+    const d=diets.find(x=>x.id===id);
+    $('dietEditTitle').textContent='Редактировать';
+    $('dietNameInput').value=d.name; $('dietDescInput').value=d.desc;
+    $('dietBreakfast').value=d.breakfast; $('dietLunch').value=d.lunch; $('dietDinner').value=d.dinner;
+    $('deleteDietBtn').style.display='inline-flex';
+  } else {
+    $('dietEditTitle').textContent='Новая диета';
+    ['dietNameInput','dietDescInput','dietBreakfast','dietLunch','dietDinner'].forEach(id=>$(id).value='');
+    $('deleteDietBtn').style.display='none';
+  }
+  area.classList.add('show');
+  area.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeDietEdit(){$('dietEditArea').classList.remove('show'); editingDietId=null;}
+
+let statsYear=new Date().getFullYear(), statsMonth=new Date().getMonth();
+$('statsPrev').onclick=()=>{statsMonth--;if(statsMonth<0){statsMonth=11;statsYear--;} renderStats();};
+$('statsNext').onclick=()=>{statsMonth++;if(statsMonth>11){statsMonth=0;statsYear++;} renderStats();};
+
+function buildMonthSeries(year,month){
+  const days=new Date(year,month+1,0).getDate();
+  const water=DP.getWater();
+  const series=[];
+  for(let d=1;d<=days;d++){
+    const ds=`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const day=entries[ds]||[];
+    const tot=sumDay(day);
+    const ml=(water[ds]?Number(water[ds].filled)||0:0)*GLASS_ML;
+    series.push({day:d, date:ds, items:day, ml, ...tot});
+  }
+  return series;
+}
+
+function drawBarChart(containerId, series, key, itemKey, color, unit){
+  const el=$(containerId);
+  el.innerHTML='';
+
+  const max=Math.max(1, ...series.map(s=>s[key]));
+  const n=series.length;
+  const chartH=150, padTop=10, padBottom=22, padLeft=2, padRight=2;
+  
+  const vbW=1000; 
+  const innerW = vbW - padLeft - padRight;
+  const slot = innerW / n;
+  const barW = Math.max(2, Math.min(22, slot*0.62));
+  const h = chartH + padTop + padBottom;
+
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox',`0 0 ${vbW} ${h}`);
+  svg.setAttribute('preserveAspectRatio','none');
+  svg.classList.add('chart-svg');
+  svg.style.width='100%';
+  svg.style.height=h+'px';
+
+  const tooltip=document.createElement('div');
+  tooltip.className='chart-tooltip';
+  el.style.position='relative';
+  el.appendChild(tooltip);
+
+  
+  const base=document.createElementNS(ns,'line');
+  base.setAttribute('x1',padLeft); base.setAttribute('x2',vbW-padRight);
+  base.setAttribute('y1',padTop+chartH); base.setAttribute('y2',padTop+chartH);
+  base.setAttribute('stroke','var(--line)'); base.setAttribute('stroke-width','1');
+  svg.appendChild(base);
+
+  function tooltipHtml(s){
+    const val=s[key];
+    const fmt=new Date(s.date+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+    const items=(s.items||[]).filter(it=>it[itemKey]>0)
+      .slice().sort((a,b)=>b[itemKey]-a[itemKey]).slice(0,3);
+    let html=`<div class="tt-title">${fmt}</div><div class="tt-total">${val} ${unit}</div>`;
+    if(items.length){
+      html+='<div class="tt-list">'+items.map(it=>{
+        const nm = it.name.length>40 ? it.name.slice(0,40)+'…' : it.name;
+        return `<div class="tt-row"><span>${nm}</span><span>${it[itemKey]} ${unit}</span></div>`;
+      }).join('')+'</div>';
+    }
+    return html;
+  }
+
+  series.forEach((s,i)=>{
+    const val=s[key];
+    const bh = val>0 ? Math.max(2, (val/max)*chartH) : 0;
+    const slotX = padLeft + i*slot;
+    const x = slotX + (slot-barW)/2;
+    const y = padTop + chartH - bh;
+
+    
+    const hitRect=document.createElementNS(ns,'rect');
+    hitRect.setAttribute('x',slotX); hitRect.setAttribute('y',padTop);
+    hitRect.setAttribute('width',slot); hitRect.setAttribute('height',chartH);
+    hitRect.setAttribute('fill','transparent');
+    hitRect.style.cursor='pointer';
+
+    const rect=document.createElementNS(ns,'rect');
+    rect.setAttribute('x',x); rect.setAttribute('y',y);
+    rect.setAttribute('width',barW); rect.setAttribute('height',bh);
+    rect.setAttribute('rx',Math.min(3,barW/3));
+    rect.setAttribute('fill',color);
+    rect.classList.add('chart-bar');
+    rect.style.pointerEvents='none';
+    svg.appendChild(rect);
+
+    function onEnter(evt){
+      tooltip.innerHTML=tooltipHtml(s);
+      tooltip.classList.add('show');
+      moveTooltip(evt);
+    }
+    function moveTooltip(evt){
+      const rectEl=el.getBoundingClientRect();
+      const x=evt.clientX-rectEl.left;
+      const y=evt.clientY-rectEl.top;
+      const ttW=260;
+      tooltip.style.left=Math.min(Math.max(x-ttW/2,4), rectEl.width-ttW-4)+'px';
+      tooltip.style.top=Math.max(y-10,4)+'px';
+    }
+    function onLeave(){ tooltip.classList.remove('show'); tooltip.innerHTML=''; }
+
+    hitRect.addEventListener('mouseenter', onEnter);
+    hitRect.addEventListener('mousemove', moveTooltip);
+    hitRect.addEventListener('mouseleave', onLeave);
+    svg.appendChild(hitRect);
+
+    
+    if(n<=15 || s.day % 5 === 0 || s.day===1 || s.day===n){
+      const t=document.createElementNS(ns,'text');
+      t.setAttribute('x', slotX+slot/2);
+      t.setAttribute('y', h-6);
+      t.setAttribute('text-anchor','middle');
+      t.classList.add('chart-axis-label');
+      t.textContent=s.day;
+      svg.appendChild(t);
+    }
+  });
+
+  el.appendChild(svg);
+}
+
+function renderStats(){
+  const label=new Date(statsYear,statsMonth,1).toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
+  $('statsMonthLabel').textContent=label[0].toUpperCase()+label.slice(1);
+  const series=buildMonthSeries(statsYear,statsMonth);
+  const hasData = series.some(s=>s.c>0);
+  if(!hasData){
+    ['chartCal','chartProt','chartFat','chartCarb'].forEach(id=>{
+      $(id).innerHTML='<div class="chart-empty">Нет записей за этот месяц</div>';
+    });
+  } else {
+    drawBarChart('chartCal', series, 'c', 'cal', 'var(--accent)', 'ккал');
+    drawBarChart('chartProt', series, 'p', 'prot', '#5b8fc4', 'г');
+    drawBarChart('chartFat', series, 'f', 'fat', '#e0a23d', 'г');
+    drawBarChart('chartCarb', series, 'ca', 'carb', '#c45b3a', 'г');
+  }
+
+  
+  const hasWater = series.some(s=>s.ml>0);
+  if(!hasWater) $('chartWater').innerHTML='<div class="chart-empty">Нет данных о воде за этот месяц</div>';
+  else drawBarChart('chartWater', series, 'ml', '__none__', '#3aa6d8', 'мл');
+
+  
+  renderMicroTable(series);
+}
+
+function renderMicroTable(series){
+  const wrap=$('microTableWrap');
+  const loggedDays = series.filter(s=>s.c>0);
+  if(!loggedDays.length){
+    wrap.innerHTML='<div class="chart-empty">Нет записей за этот месяц</div>';
+    return;
+  }
+  
+  const totals=emptyMicros();
+  loggedDays.forEach(s=>{ MICRO_KEYS.forEach(k=>totals[k]+=(Number(s.micros?.[k])||0)); });
+  const avg={}; MICRO_KEYS.forEach(k=>avg[k]=totals[k]/loggedDays.length);
+  const norms=getMicroNorms(DP.getProfile());
+
+  let rows='';
+  MICROS.forEach(m=>{
+    const val=avg[m.key], norm=norms[m.key]||0;
+    const pct = norm>0 ? Math.round(val/norm*100) : 0;
+    const barW = Math.min(100, pct);
+    const cls = pct>=100 ? 'over' : (pct<50 ? 'low' : '');
+    rows+=`<tr>
+      <td class="micro-name">${m.name}<br><small>${r1(val)} / ${norm} ${m.unit}</small></td>
+      <td class="micro-barcell"><div class="micro-bar"><div class="micro-bar-fill ${cls}" style="width:${barW}%"></div></div></td>
+      <td class="micro-pct">${pct}%</td>
+    </tr>`;
+  });
+  wrap.innerHTML=`<table class="micro-table"><tbody>${rows}</tbody></table>`;
+}
+
+const ACHIEVEMENTS=[
+  {id:'first_entry', icon:'🍽️', name:'Первый шаг', desc:'Добавьте первую запись в журнал', check:s=>s.totalEntries>=1},
+  {id:'entries_50', icon:'📈', name:'Постоянство', desc:'50 записей в журнале', check:s=>s.totalEntries>=50, progress:s=>[s.totalEntries,50]},
+  {id:'entries_200', icon:'🥇', name:'Опытный', desc:'200 записей в журнале', check:s=>s.totalEntries>=200, progress:s=>[s.totalEntries,200]},
+  {id:'goal_set', icon:'🎯', name:'Цель найдена', desc:'Установите дневную цель по калориям', check:s=>s.goal>0},
+  {id:'goal_hit_1', icon:'✅', name:'В точку', desc:'Уложитесь в 90–110% цели за день', check:s=>s.goalHitDays>=1},
+  {id:'goal_hit_7', icon:'🔥', name:'Неделя дисциплины', desc:'7 дней в диапазоне 90–110% цели', check:s=>s.goalHitDays>=7, progress:s=>[s.goalHitDays,7]},
+  {id:'goal_hit_30', icon:'🏆', name:'Железная воля', desc:'30 дней в диапазоне 90–110% цели', check:s=>s.goalHitDays>=30, progress:s=>[s.goalHitDays,30]},
+  {id:'days_tracked_30', icon:'🗓️', name:'Месяц учёта', desc:'Записи за 30 разных дней', check:s=>s.daysTracked>=30, progress:s=>[s.daysTracked,30]},
+];
+
+function computeAchievementStats(){
+  const allDates=Object.keys(entries);
+  const totalEntries = allDates.reduce((s,d)=>s+(entries[d]?.length||0),0);
+  const goal=DP.getGoal();
+  let goalHitDays=0;
+  allDates.forEach(d=>{
+    const tot=sumDay(entries[d]||[]);
+    if(goal>0 && tot.c>0){
+      const pct=(tot.c/goal)*100;
+      if(pct>=90 && pct<=110) goalHitDays++;
+    }
+  });
+  const daysTracked = allDates.filter(d=>(entries[d]||[]).length>0).length;
+  const ownProducts = products.length - DEFAULT_PRODUCTS.length;
+  const ownDiets = diets.length - DEFAULT_DIETS.length;
+  const importUsed = localStorage.getItem(userPrefix()+'import_used')==='1';
+  return {totalEntries, goal, goalHitDays, daysTracked, ownProducts, ownDiets, importUsed};
+}
+
+function renderAchievements(){
+  const stats=computeAchievementStats();
+  const grid=$('achGrid');
+  grid.innerHTML='';
+  ACHIEVEMENTS.forEach(a=>{
+    const unlocked=a.check(stats);
+    const card=document.createElement('div');
+    card.className='ach-card'+(unlocked?'':' locked');
+    let progressHtml='';
+    if(!unlocked && a.progress){
+      const [cur,target]=a.progress(stats);
+      const pct=Math.min(100, Math.round(cur/target*100));
+      progressHtml=`<div class="ach-progress"><div class="ach-progress-fill" style="width:${pct}%"></div></div><div class="ach-desc" style="margin-top:4px;">${Math.min(cur,target)} / ${target}</div>`;
+    }
+    card.innerHTML=`<div class="ach-icon">${a.icon}</div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div>${progressHtml}`;
+    grid.appendChild(card);
+  });
+}
+
+function calcBMR(profile){
+  const w=Number(profile.weight)||0, h=Number(profile.height)||0, a=Number(profile.age)||0;
+  if(!w||!h||!a) return 0;
+  
+  return profile.sex==='f' ? 10*w+6.25*h-5*a-161 : 10*w+6.25*h-5*a+5;
+}
+const ACTIVITY_FACTORS={sedentary:1.2, light:1.375, moderate:1.55, active:1.725};
+const ACTIVITY_LABELS={sedentary:'сидячий образ жизни', light:'лёгкая активность', moderate:'умеренная активность', active:'высокая активность'};
+function activityFactor(profile){ return ACTIVITY_FACTORS[profile.activity] || ACTIVITY_FACTORS.moderate; }
+function suggestedCalories(profile){
+  const bmr=calcBMR(profile);
+  if(!bmr) return 0;
+  return Math.round(bmr*activityFactor(profile)/50)*50; 
+}
+function renderProfile(){
+  const p=DP.getProfile();
+  if(p){
+    $('profSex').value=p.sex||'m';
+    $('profAge').value=p.age||'';
+    $('profWeight').value=p.weight||'';
+    $('profHeight').value=p.height||'';
+    $('profActivity').value=p.activity||'moderate';
+  }
+  updateProfileResult();
+}
+function updateProfileResult(){
+  const p=DP.getProfile();
+  const card=$('profResultCard');
+  if(!p || !calcBMR(p)){ card.style.display='none'; return; }
+  card.style.display='block';
+  const cal=suggestedCalories(p), bmr=Math.round(calcBMR(p)), f=activityFactor(p), lbl=ACTIVITY_LABELS[p.activity]||ACTIVITY_LABELS.moderate;
+  $('profCalLbl').textContent=`Рекомендуемая норма калорий (${lbl})`;
+  $('profCalVal').textContent=cal;
+  $('profBmrLine').textContent=`Базовый обмен (в покое): ~${bmr} ккал. Рекомендация = базовый обмен × ${f} (${lbl}).`;
+  const norms=getMicroNorms(p);
+  $('profNorms').innerHTML=MICROS.map(m=>
+    `<div class="profile-norm-item"><span>${m.name}</span><span>${norms[m.key]} ${m.unit}</span></div>`
+  ).join('');
+}
+$('saveProfile').onclick=()=>{
+  const sex=$('profSex').value;
+  const age=Number($('profAge').value)||0;
+  const weight=Number($('profWeight').value)||0;
+  const height=Number($('profHeight').value)||0;
+  const activity=$('profActivity').value||'moderate';
+  if(!age||!weight||!height){toast('Заполните возраст, вес и рост');return;}
+  DP.setProfile({sex,age,weight,height,activity});
+  updateProfileResult();
+  toast('Профиль сохранён');
+};
+$('applyCalGoal').onclick=()=>{
+  const cal=suggestedCalories(DP.getProfile()||{});
+  if(!cal){toast('Сначала заполните профиль');return;}
+  DP.setGoal(cal);
+  $('goalInput').value=cal;
+  renderJournal();
+  toast('Цель калорий обновлена: '+cal);
+};
+
+$('openSupport').onclick=openSupportModal;
+$('closeSupport').onclick=closeSupportModal;
+$('closeSupport2').onclick=closeSupportModal;
+$('supportModal').onclick=e=>{if(e.target===$('supportModal'))closeSupportModal();};
+
+function openSupportModal(){
+  $('supportModal').classList.add('show');
+  $('ticketTitle').value=''; $('ticketCategory').value=''; $('ticketText').value='';
+  $('ticketCount').textContent='0 / 50'; $('ticketCount').classList.remove('warn');
+  $('ticketErr').classList.remove('show');
+}
+function closeSupportModal(){$('supportModal').classList.remove('show');}
+
+$('ticketText').addEventListener('input',()=>{
+  const len=$('ticketText').value.length;
+  $('ticketCount').textContent=`${len} / 50`;
+  $('ticketCount').classList.toggle('warn',len<50);
+  if(len>=50) $('ticketErr').classList.remove('show');
+});
+
+$('sendTicket').onclick=async()=>{
+  const title=$('ticketTitle').value.trim();
+  const cat=$('ticketCategory').value;
+  const text=$('ticketText').value.trim();
+  if(!title){toast('Укажите тему обращения');return;}
+  if(!cat){toast('Выберите категорию');return;}
+  if(text.length<50){$('ticketErr').classList.add('show');return;}
+
+  const username = localStorage.getItem('dp2_current_user') || 'неизвестно';
+
+  try{
+    const res=await fetch(API_BASE+'/api/support',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username,title,category:cat,message:text})
+    });
+    if(res.ok){toast('Обращение отправлено');closeSupportModal();}
+    else{const d=await res.json().catch(()=>({}));toast('Ошибка отправки: '+(d.error||('HTTP '+res.status)));}
+  }catch(e){toast('Ошибка сети: '+e.message);}
+};
+
+const themeSwitch=$('themeSwitch');
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  themeSwitch.classList.toggle('on', theme==='dark');
+  localStorage.setItem('dp2_theme', theme);
+}
+themeSwitch.onclick=()=>{
+  const cur=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+  applyTheme(cur);
+};
+applyTheme(localStorage.getItem('dp2_theme') || 'light');
+
+(function(){
+  const input  = $('barcodeInput');
+  const btn    = $('barcodeSearchBtn');
+  const result = $('barcodeResult');
+  const errBox = $('barcodeError');
+  const loading= $('barcodeLoading');
+
+  function showErr(msg){ errBox.textContent=msg; errBox.style.display='block'; }
+  function hideErr(){ errBox.style.display='none'; }
+  function reset(){ result.style.display='none'; hideErr(); loading.style.display='none'; }
+
+  btn.onclick = async () => {
+    const barcode = input.value.trim().replace(/\D/g,'');
+    if(!barcode){ toast('Введите штрих-код'); return; }
+    reset();
+    loading.style.display='block';
+    btn.disabled=true;
+    try{
+      const res = await fetch(API_BASE+'/api/barcode/'+barcode, {
+        headers: { 'X-User': localStorage.getItem('dp2_current_user')||'anon' }
+      });
+      loading.style.display='none';
+      if(!res.ok){
+        const d = await res.json().catch(()=>({}));
+        showErr(d.error||('Продукт не найден (HTTP '+res.status+')'));
+        return;
+      }
+      const d = await res.json();
+      $('barcodeFoundName').textContent = d.name || ('Штрих-код: '+barcode);
+      $('barcodeNameEdit').value  = d.name || '';
+      $('barcodeCalEdit').value   = d.cal  || 0;
+      $('barcodeProtEdit').value  = d.prot || 0;
+      $('barcodeFatEdit').value   = d.fat  || 0;
+      $('barcodeCarbEdit').value  = d.carb || 0;
+      result.style.display='block';
+    }catch(e){
+      loading.style.display='none';
+      showErr('Ошибка сети: '+e.message);
+    }finally{
+      btn.disabled=false;
+    }
+  };
+
+  input.addEventListener('keydown', e => { if(e.key==='Enter') btn.click(); });
+
+  $('barcodeAddBtn').onclick = () => {
+    const name = $('barcodeNameEdit').value.trim(), cal = Number($('barcodeCalEdit').value);
+    if(!name||isNaN(cal)){ toast('Укажите название и калорийность'); return; }
+    products.push({name,cal,prot:Number($('barcodeProtEdit').value)||0,fat:Number($('barcodeFatEdit').value)||0,carb:Number($('barcodeCarbEdit').value)||0});
+    DP.setProducts(products);
+    renderProductBase();
+    toast('Продукт «'+name+'» добавлен');
+    input.value='';
+    reset();
+  };
+
+  $('barcodeCancelBtn').onclick = () => { reset(); input.value=''; };
+})();
+
+})(); 
+</script>
+</div>
+</body>
+</html>
