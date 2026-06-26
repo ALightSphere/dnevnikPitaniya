@@ -5,11 +5,13 @@ using DietDiary;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
 var port = Environment.GetEnvironmentVariable("PORT") ?? "3000";
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
+
 
 var dataDir = Environment.GetEnvironmentVariable("DIETDIARY_DATA")
               ?? Path.Combine(Directory.GetCurrentDirectory(), "data");
@@ -18,11 +20,13 @@ var store = new DataStore(dataDir);
 var app = builder.Build();
 app.UseCors();
 
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
 Console.WriteLine($"[DietDiary] Данные хранятся в: {Path.GetFullPath(dataDir)}");
 Console.WriteLine($"[DietDiary] Сервер слушает: http://localhost:{port}");
+
 
 static string? User(HttpRequest r)
 {
@@ -32,9 +36,12 @@ static string? User(HttpRequest r)
     return string.IsNullOrEmpty(clean) ? null : clean;
 }
 
+
 static IResult Raw(string json) => Results.Content(json, "application/json; charset=utf-8");
 
+
 static IResult NoUser() => Results.Json(new { error = "X-User header required" }, statusCode: 400);
+
 
 static async Task<string> ReadBody(HttpRequest r)
 {
@@ -42,11 +49,13 @@ static async Task<string> ReadBody(HttpRequest r)
     return await sr.ReadToEndAsync();
 }
 
+
 static bool TryParse(string s, out JsonNode? node)
 {
     try { node = JsonNode.Parse(string.IsNullOrWhiteSpace(s) ? "null" : s); return true; }
     catch { node = null; return false; }
 }
+
 
 static string Str(JsonObject o, string key)
 {
@@ -55,6 +64,7 @@ static string Str(JsonObject o, string key)
     try { return v.GetValue<string>(); }
     catch { return v.ToString(); }
 }
+
 
 app.MapGet("/api/products", (HttpRequest r) =>
 {
@@ -116,6 +126,7 @@ app.MapPost("/api/diets/batch", async (HttpRequest r) =>
     store.SaveDiets(u, body);
     return Results.Ok(new { ok = true });
 });
+
 
 app.MapGet("/api/water", (HttpRequest r) =>
 {
@@ -212,7 +223,7 @@ app.MapGet("/api/barcode/{barcode}", async (string barcode) =>
 
         var block = containerMatch.Groups[1].Value;
 
-        
+       
         var nameMatch = System.Text.RegularExpressions.Regex.Match(
             html,
             @"class=""dish_list__itemTitle__[^""]*""[^>]*>(.*?)<",
@@ -224,7 +235,7 @@ app.MapGet("/api/barcode/{barcode}", async (string barcode) =>
             ? System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(nameMatch.Groups[1].Value, "<[^>]+>", "").Trim())
             : "";
 
-        
+       
         double ParseNutr(string label)
         {
             var m = System.Text.RegularExpressions.Regex.Match(

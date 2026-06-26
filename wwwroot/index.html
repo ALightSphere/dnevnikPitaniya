@@ -21,8 +21,10 @@
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;overflow-x:hidden;transition:background .25s,color .25s;}
 
+
 #overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;z-index:100;transition:opacity .3s;}
 #overlay.open{opacity:1;pointer-events:all;}
+
 
 #menu{position:fixed;top:0;left:0;height:100%;width:var(--mw);background:var(--card);z-index:101;
   transform:translateX(calc(-1 * var(--mw)));transition:transform .35s cubic-bezier(.4,0,.2,1);
@@ -44,20 +46,24 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(-
   font-size:.9rem;cursor:pointer;transition:opacity .15s;}
 .support-btn:hover{opacity:.8;}
 
+
 #topbar{position:sticky;top:0;z-index:50;background:var(--topbar-bg);backdrop-filter:blur(8px);
   border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 16px;height:52px;}
 #menuBtn{background:none;border:none;cursor:pointer;font-size:1.4rem;padding:4px;color:var(--ink);line-height:1;}
 #topTitle{font-size:1rem;font-weight:600;}
 .topbar-right{margin-left:auto;display:flex;gap:8px;}
 
+
 .wrap{max-width:780px;margin:0 auto;padding:18px 16px;}
 .page{display:none;}
 .page.active{display:block;}
+
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px;}
 .card h2{font-size:1rem;font-weight:600;margin-bottom:12px;}
 .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
 .card-head h2{margin-bottom:0;}
+
 
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
 .field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:110px;}
@@ -71,12 +77,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--asoft);border-co
 select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8278' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 10px center;padding-right:30px;}
 
+
 .theme-toggle{display:flex;align-items:center;justify-content:space-between;padding:11px 20px;border-top:1px solid var(--line);}
 .theme-toggle span{font-size:.85rem;color:var(--muted);}
 .switch{position:relative;width:42px;height:24px;background:var(--line);border-radius:20px;cursor:pointer;transition:background .2s;flex-shrink:0;}
 .switch.on{background:var(--accent);}
 .switch::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .2s;}
 .switch.on::after{transform:translateX(18px);}
+
 
 .btn{padding:8px 16px;border:none;border-radius:8px;font-size:.9rem;cursor:pointer;transition:opacity .15s;display:inline-flex;align-items:center;gap:6px;}
 .btn:hover{opacity:.82;}
@@ -85,6 +93,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .btn-danger{background:none;color:var(--red);padding:4px 8px;font-size:.95rem;border:none;cursor:pointer;}
 .btn-outline{background:none;border:1px solid var(--line);color:var(--ink);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:.88rem;}
 .btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+
 
 .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;}
 .stat{background:var(--asoft);border-radius:8px;padding:10px;text-align:center;}
@@ -96,12 +105,14 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .prog-fill.over{background:var(--red);}
 .prog-label{font-size:.78rem;color:var(--muted);margin-top:5px;}
 
+
 table{width:100%;border-collapse:collapse;font-size:.88rem;}
 th,td{text-align:left;padding:7px 5px;border-bottom:1px solid var(--line);}
 th{color:var(--muted);font-size:.72rem;text-transform:uppercase;font-weight:500;}
 td.r,th.r{text-align:right;}
 tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 .empty{color:var(--muted);font-size:.88rem;padding:10px 0;text-align:center;}
+
 
 .ac-wrap{position:relative;}
 .dropdown{position:absolute;top:calc(100% + 2px);left:0;right:0;z-index:300;
@@ -112,6 +123,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 .dd-item:last-child{border-bottom:none;}
 .dd-item:hover{background:var(--asoft);}
 .dd-item small{color:var(--muted);}
+
 
 .cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
 .cal-header h3{font-size:1rem;}
@@ -135,12 +147,14 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 [data-theme="dark"] .cal-day.cal-green{background:#26352c;border-color:#6fa787;}[data-theme="dark"] .cal-day.cal-green .day-cal{color:#6fa787;}
 [data-theme="dark"] .cal-day.cal-red{background:#3a261f;border-color:#e07457;}[data-theme="dark"] .cal-day.cal-red .day-cal{color:#e07457;}
 
+
 .prod-filter{margin-bottom:10px;display:flex;gap:8px;}
 .prod-filter input{flex:1;}
 .prod-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.88rem;}
 .prod-row:last-child{border-bottom:none;}
 .prod-name{flex:1;}
 .prod-nums{color:var(--muted);font-size:.78rem;text-align:right;}
+
 
 .reco-left{font-size:.92rem;margin-bottom:10px;}
 .reco-left b{color:var(--accent);}
@@ -150,9 +164,11 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 .reco-empty{font-size:.88rem;color:var(--muted);}
 .reco-over{color:var(--red);font-weight:600;}
 
+
 .upload-zone{border:2px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;cursor:pointer;transition:border-color .2s;}
 .upload-zone:hover,.upload-zone.drag{border-color:var(--accent);}
 .upload-zone p{color:var(--muted);font-size:.9rem;margin-top:6px;}
+
 
 .diet-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
 .diet-tab{padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);
@@ -170,9 +186,11 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 .diet-edit-area{display:none;}
 .diet-edit-area.show{display:block;}
 
+
 #prodEditModal{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.35);}
 #prodEditModal.show{display:flex;}
 #prodEditModal .modal-box{background:var(--card);border-radius:var(--r);border:1px solid var(--line);width:100%;max-width:520px;box-shadow:0 8px 32px rgba(0,0,0,.14);overflow:hidden;}
+
 
 .chart-wrap{position:relative;overflow:visible;}
 .chart-svg{display:block;}
@@ -199,6 +217,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 .ach-progress{margin-top:8px;height:5px;background:var(--line);border-radius:4px;overflow:hidden;}
 .ach-progress-fill{height:100%;background:var(--accent);}
 
+
 #supportModal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;}
 #supportModal .modal-box{background:var(--card);border-radius:var(--r);border:1px solid var(--line);
   width:100%;max-width:480px;box-shadow:0 8px 32px rgba(0,0,0,.14);overflow:hidden;}
@@ -213,8 +232,10 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 #supportModal{display:none;}
 #supportModal.show{display:flex;}
 
+
 .field-err{font-size:.75rem;color:var(--red);margin-top:3px;display:none;}
 .field-err.show{display:block;}
+
 
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(70px);
   background:#2a2622;color:#ece7df;padding:10px 22px;border-radius:8px;
@@ -222,6 +243,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
   border:1px solid rgba(255,255,255,.12);box-shadow:0 4px 18px rgba(0,0,0,.35);}
 [data-theme="dark"] #toast{background:#3a352c;color:#ece7df;border-color:rgba(255,255,255,.1);}
 #toast.show{transform:translateX(-50%) translateY(0);}
+
 
 #authScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);}
 .auth-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px 28px;width:100%;max-width:380px;box-shadow:0 4px 24px rgba(0,0,0,.06);}
@@ -232,6 +254,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 .auth-tab.active{background:var(--accent);color:#fff;}
 .auth-note{text-align:center;font-size:.74rem;color:var(--muted);margin-top:18px;}
 .auth-submit{width:100%;margin-top:10px;justify-content:center;}
+
 
 .meal-select{display:flex;gap:6px;flex-wrap:wrap;}
 .meal-pill{padding:7px 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);
@@ -247,6 +270,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 .meal-subtotal b{color:var(--accent);}
 .meal-empty{color:var(--muted);font-size:.84rem;padding:6px 0;}
 
+
 .water-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
 .water-total{font-size:.85rem;color:var(--muted);}
 .water-total b{color:var(--accent);font-size:1.05rem;}
@@ -258,6 +282,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 .glass-add{width:34px;height:44px;border:2px dashed var(--line);border-radius:6px;background:none;cursor:pointer;
   color:var(--muted);font-size:1.3rem;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;}
 .glass-add:hover{border-color:var(--accent);color:var(--accent);}
+
 
 .micro-fields{border-top:1px dashed var(--line);margin-top:14px;padding-top:12px;}
 .micro-fields-title{font-size:.8rem;color:var(--muted);margin-bottom:10px;font-weight:500;}
@@ -278,6 +303,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 .micro-pct{font-size:.84rem;text-align:right;white-space:nowrap;width:1%;padding-left:14px!important;font-variant-numeric:tabular-nums;}
 .micro-caption{font-size:.8rem;color:var(--muted);margin-bottom:12px;}
 
+
 .profile-result{background:var(--asoft);border-radius:8px;padding:14px 16px;margin-top:4px;}
 .profile-cal{font-size:1.5rem;font-weight:700;color:var(--accent);}
 .profile-cal-lbl{font-size:.78rem;color:var(--muted);margin-bottom:10px;}
@@ -296,6 +322,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 </style>
 </head>
 <body>
+
 
 <div id="authScreen">
   <div class="auth-box">
@@ -344,6 +371,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 
 <div id="overlay"></div>
 
+
 <nav id="menu">
   <div class="menu-logo">
     <h2>ДНЕВНИК ПИТАНИЯ</h2>
@@ -372,6 +400,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
   </div>
 </nav>
 
+
 <div id="topbar">
   <button id="menuBtn">☰</button>
   <span id="topTitle">Журнал</span>
@@ -380,7 +409,9 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
   </div>
 </div>
 
+
 <div id="toast"></div>
+
 
 <div id="supportModal">
   <div class="modal-box">
@@ -420,6 +451,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
   </div>
 </div>
 
+
 <div id="prodEditModal">
   <div class="modal-box">
     <div class="modal-head">
@@ -446,6 +478,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
     </div>
   </div>
 </div>
+
 
 <div class="page active" id="page-journal">
 <div class="wrap">
@@ -515,6 +548,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 </div>
 </div>
 
+
 <div class="page" id="page-calendar">
 <div class="wrap">
   <div class="card">
@@ -564,6 +598,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 </div>
 </div>
 
+
 <div class="page" id="page-products">
 <div class="wrap">
   <div class="card">
@@ -580,7 +615,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
     </div>
     <div id="prodListWrap"></div>
   </div>
-  
+
   <div class="card" id="barcodeCard">
     <h2>Добавить продукт по штрих-коду</h2>
     <div class="row" style="align-items:flex-end;">
@@ -626,7 +661,6 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
     </div>
   </div>
 
-  
   <div class="card" id="importCard">
     <h2>Импорт из Excel</h2>
     <p style="font-size:.85rem;color:var(--muted);margin-bottom:12px;">Колонки: <b>Название, Калории, Белки, Жиры, Углеводы</b> (заголовок в первой строке).</p>
@@ -642,6 +676,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
   </div>
 </div>
 </div>
+
 
 <div class="page" id="page-import" style="display:none!important;"></div>
 
@@ -718,6 +753,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
 </div>
 </div>
 
+
 <div class="page" id="page-stats">
 <div class="wrap">
   <div class="card">
@@ -739,6 +775,7 @@ tfoot td{font-weight:600;border-top:1px solid var(--line);border-bottom:none;}
   </div>
 </div>
 </div>
+
 
 <div class="page" id="page-achievements">
 <div class="wrap">
@@ -898,8 +935,10 @@ const MICRO_COL = m => `${m.name} (${m.unit})`;
 function microExportCols(micros){ const o={}; MICROS.forEach(m=>{ o[MICRO_COL(m)]=Math.round((Number(micros?.[m.key])||0)*100)/100; }); return o; }
 function microFromRow(row){ const o={}; MICROS.forEach(m=>{ o[m.key]=Number(row[MICRO_COL(m)]||row[m.name]||0)||0; }); return o; }
 
+
 const RDA_MALE   = {vitA:900, vitC:90, vitD:15, vitE:15, vitB6:1.3, vitB12:2.4, folate:400, calcium:1000, iron:8,  magnesium:400, potassium:3400, zinc:11};
 const RDA_FEMALE = {vitA:700, vitC:75, vitD:15, vitE:15, vitB6:1.3, vitB12:2.4, folate:400, calcium:1000, iron:18, magnesium:310, potassium:2600, zinc:8};
+
 
 function getMicroNorms(profile){
   const sex = profile?.sex;
@@ -998,6 +1037,7 @@ let entries = DP.getEntries();
 let diets = DP.getDiets() || DEFAULT_DIETS.map(d=>({...d}));
 if(!DP.getDiets()) DP.setDiets(diets);
 
+
 function emptyMicros(){ const o={}; MICRO_KEYS.forEach(k=>o[k]=0); return o; }
 function normMicros(src){
   const o={}; MICRO_KEYS.forEach(k=>o[k]=Number(src?.[k])||0); return o;
@@ -1012,6 +1052,7 @@ products.forEach(p=>{
   }
 });
 if(prodChanged) DP.setProducts(products);
+
 
 let entChanged=false;
 Object.keys(entries).forEach(date=>{
@@ -1032,6 +1073,7 @@ const r1=n=>Math.round(n*10)/10;
 const $=id=>document.getElementById(id);
 const GLASS_ML=250, DEFAULT_GLASSES=8;
 
+
 function toast(msg){
   const t=$('toast'); t.textContent=msg; t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),2600);
@@ -1048,7 +1090,7 @@ document.querySelectorAll('.nav-item[data-page]').forEach(el=>{
     const pg=el.dataset.page;
     if(pg==='import'){
       switchPage('products');
-      
+     
       requestAnimationFrame(()=>{
         setTimeout(()=>{
           $('importCard').scrollIntoView({behavior:'smooth', block:'start'});
@@ -1077,10 +1119,10 @@ function switchPage(pg){
 
 $('exportAllBtn').onclick=()=>{
   const wb=XLSX.utils.book_new();
-  
+ 
   const wsP=XLSX.utils.json_to_sheet(products.map(p=>({Название:p.name,Калории:p.cal,Белки:p.prot,Жиры:p.fat,Углеводы:p.carb,...microExportCols(p.micros)})));
   XLSX.utils.book_append_sheet(wb,wsP,'Продукты');
-  
+ 
   const allDates=Object.keys(entries).sort();
   if(allDates.length){
     const rows=[];
@@ -1089,7 +1131,7 @@ $('exportAllBtn').onclick=()=>{
     });
     XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Журнал питания');
   }
-  
+ 
   const dietRows=diets.map(d=>({Название:d.name,Цель:d.desc,Завтрак:d.breakfast,Обед:d.lunch,Ужин:d.dinner}));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(dietRows),'Диеты');
   XLSX.writeFile(wb,'дневник_питания.xlsx');
@@ -1160,6 +1202,7 @@ function bindAC(inputId,ddId,onSelect){
 let selProd=null; bindAC('prodSearch','prodDropdown',p=>selProd=p);
 let calSelProd=null; bindAC('calProdSearch','calDropdown',p=>calSelProd=p);
 
+
 const MEALS=[
   {key:'breakfast', label:'Завтрак', emoji:'🌅'},
   {key:'lunch',     label:'Обед',    emoji:'☀️'},
@@ -1178,6 +1221,7 @@ let selMeal='breakfast';
 bindMealSelect('mealSelect', ()=>selMeal, m=>selMeal=m);
 let calSelMeal='breakfast';
 bindMealSelect('calMealSelect', ()=>calSelMeal, m=>calSelMeal=m);
+
 
 $('logDate').value=todayStr();
 $('goalInput').value=DP.getGoal()||'';
@@ -1278,6 +1322,7 @@ function renderJournal(){
 }
 renderJournal();
 
+
 function getDayWater(date){
   const w=DP.getWater();
   const d=w[date];
@@ -1291,7 +1336,7 @@ function setDayWater(date, filled, total){
   DP.setWater(w);
 }
 function glassSvg(full){
-  
+
   return `<svg viewBox="0 0 34 44" xmlns="http://www.w3.org/2000/svg">
     <path d="M6 4 L28 4 L25 40 L9 40 Z" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round"/>
     ${full?`<path class="g-water" d="M7.4 20 L26.6 20 L25 40 L9 40 Z" fill="#4a90d9" opacity="0.85"/>`:''}
@@ -1307,7 +1352,7 @@ function renderWaterInto(date, glassesEl, mlEl, goalEl){
     g.innerHTML=glassSvg(i<=filled);
     g.onclick=()=>{
       const cur=getDayWater(date);
-      
+   
       const newFilled = (i===cur.filled) ? i-1 : i;
       setDayWater(date, newFilled, cur.total);
       renderWaterInto(date, glassesEl, mlEl, goalEl);
@@ -1360,7 +1405,7 @@ function renderRecommendations(tot, goal){
   let html = `<div class="reco-left">Осталось до цели: <b>${remaining} ккал</b></div>`;
   const blocks = [];
 
-  
+ 
   const comboResults = [];
   MEAL_COMBOS.forEach(combo=>{
     const items = combo.items.map(name=>products.find(p=>p.name===name)).filter(Boolean);
@@ -1369,7 +1414,7 @@ function renderRecommendations(tot, goal){
     const totalTypicalCal = items.reduce((s,p)=>s + p.cal*(p.portion||100)/100, 0);
     if(totalTypicalCal<=0) return;
     const scale = remaining / totalTypicalCal;
-    
+   
     const clampedScale = Math.max(0.5, Math.min(scale, 1.4));
     const parts = items.map(p=>{
       const grams = reasonablePortion(p, p.cal*(p.portion||100)/100*clampedScale);
@@ -1389,7 +1434,7 @@ function renderRecommendations(tot, goal){
     }).join('') + '</div>');
   }
 
-  
+
   const usedInCombos = new Set(topCombos.flatMap(c=>c.parts.map(x=>x.p.name)));
   const singleCandidates = products
     .filter(p => p.cal > 0 && !usedInCombos.has(p.name))
@@ -1415,6 +1460,7 @@ function renderRecommendations(tot, goal){
   html += blocks.join('');
   body.innerHTML = html;
 }
+
 
 let calYear=new Date().getFullYear(), calMonth=new Date().getMonth(), calSelDate=null;
 $('calPrev').onclick=()=>{calMonth--;if(calMonth<0){calMonth=11;calYear--;} renderCalendar();};
@@ -1549,6 +1595,7 @@ function renderProductBase(){
   });
 }
 
+
 function openProdEdit(idx){
   const p=products[idx];
   $('editProdIdx').value=idx;
@@ -1623,6 +1670,7 @@ $('downloadTemplate').onclick=()=>{
   XLSX.writeFile(wb,'шаблон_продуктов.xlsx'); toast('Шаблон скачан');
 };
 
+
 let activeDietIdx=0, editingDietId=null;
 function renderDiets(){
   const tabs=$('dietTabs'), content=$('dietContent');
@@ -1686,6 +1734,7 @@ function openDietEdit(id){
 }
 function closeDietEdit(){$('dietEditArea').classList.remove('show'); editingDietId=null;}
 
+
 let statsYear=new Date().getFullYear(), statsMonth=new Date().getMonth();
 $('statsPrev').onclick=()=>{statsMonth--;if(statsMonth<0){statsMonth=11;statsYear--;} renderStats();};
 $('statsNext').onclick=()=>{statsMonth++;if(statsMonth>11){statsMonth=0;statsYear++;} renderStats();};
@@ -1703,6 +1752,7 @@ function buildMonthSeries(year,month){
   }
   return series;
 }
+
 
 function drawBarChart(containerId, series, key, itemKey, color, unit){
   const el=$(containerId);
@@ -1796,7 +1846,7 @@ function drawBarChart(containerId, series, key, itemKey, color, unit){
     hitRect.addEventListener('mouseleave', onLeave);
     svg.appendChild(hitRect);
 
-    
+  
     if(n<=15 || s.day % 5 === 0 || s.day===1 || s.day===n){
       const t=document.createElementNS(ns,'text');
       t.setAttribute('x', slotX+slot/2);
@@ -1827,7 +1877,7 @@ function renderStats(){
     drawBarChart('chartCarb', series, 'ca', 'carb', '#c45b3a', 'г');
   }
 
-  
+ 
   const hasWater = series.some(s=>s.ml>0);
   if(!hasWater) $('chartWater').innerHTML='<div class="chart-empty">Нет данных о воде за этот месяц</div>';
   else drawBarChart('chartWater', series, 'ml', '__none__', '#3aa6d8', 'мл');
@@ -1863,6 +1913,7 @@ function renderMicroTable(series){
   });
   wrap.innerHTML=`<table class="micro-table"><tbody>${rows}</tbody></table>`;
 }
+
 
 const ACHIEVEMENTS=[
   {id:'first_entry', icon:'🍽️', name:'Первый шаг', desc:'Добавьте первую запись в журнал', check:s=>s.totalEntries>=1},
@@ -1913,10 +1964,10 @@ function renderAchievements(){
   });
 }
 
+
 function calcBMR(profile){
   const w=Number(profile.weight)||0, h=Number(profile.height)||0, a=Number(profile.age)||0;
   if(!w||!h||!a) return 0;
-  
   return profile.sex==='f' ? 10*w+6.25*h-5*a-161 : 10*w+6.25*h-5*a+5;
 }
 const ACTIVITY_FACTORS={sedentary:1.2, light:1.375, moderate:1.55, active:1.725};
@@ -1972,6 +2023,7 @@ $('applyCalGoal').onclick=()=>{
   toast('Цель калорий обновлена: '+cal);
 };
 
+
 $('openSupport').onclick=openSupportModal;
 $('closeSupport').onclick=closeSupportModal;
 $('closeSupport2').onclick=closeSupportModal;
@@ -2012,6 +2064,7 @@ $('sendTicket').onclick=async()=>{
   }catch(e){toast('Ошибка сети: '+e.message);}
 };
 
+
 const themeSwitch=$('themeSwitch');
 function applyTheme(theme){
   document.documentElement.setAttribute('data-theme', theme);
@@ -2023,6 +2076,7 @@ themeSwitch.onclick=()=>{
   applyTheme(cur);
 };
 applyTheme(localStorage.getItem('dp2_theme') || 'light');
+
 
 (function(){
   const input  = $('barcodeInput');

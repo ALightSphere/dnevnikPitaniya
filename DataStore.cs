@@ -14,13 +14,10 @@ public sealed class DataStore
         Directory.CreateDirectory(TicketsDir());
     }
 
-    
-    
-    
     public static string SanitizeUser(string? raw) =>
         Regex.Replace(raw ?? string.Empty, "[^A-Za-z0-9_-]", string.Empty);
 
-    
+   
     private static string SanitizeDate(string? raw) =>
         Regex.Replace(raw ?? string.Empty, "[^0-9-]", string.Empty);
 
@@ -42,7 +39,6 @@ public sealed class DataStore
     private static string ReadOr(string path, string fallback) =>
         File.Exists(path) ? File.ReadAllText(path) : fallback;
 
-    
     public string GetProducts(string u) => ReadOr(Path.Combine(UserDir(u), "products.json"), "[]");
     public void   SaveProducts(string u, string rawJson) =>
         File.WriteAllText(Path.Combine(UserDir(u), "products.json"), rawJson);
@@ -52,7 +48,7 @@ public sealed class DataStore
     public void   SaveDiets(string u, string rawJson) =>
         File.WriteAllText(Path.Combine(UserDir(u), "diets.json"), rawJson);
 
-    
+   
     public string GetGoal(string u) => ReadOr(Path.Combine(UserDir(u), "goal.json"), "{\"goal\":0}");
     public void   SaveGoal(string u, string rawJson) =>
         File.WriteAllText(Path.Combine(UserDir(u), "goal.json"), rawJson);
@@ -62,7 +58,7 @@ public sealed class DataStore
     public void   SaveWater(string u, string rawJson) =>
         File.WriteAllText(Path.Combine(UserDir(u), "water.json"), rawJson);
 
-    
+  
     public string? GetProfile(string u)
     {
         var p = Path.Combine(UserDir(u), "profile.json");
@@ -71,14 +67,20 @@ public sealed class DataStore
     public void SaveProfile(string u, string rawJson) =>
         File.WriteAllText(Path.Combine(UserDir(u), "profile.json"), rawJson);
 
-    
-    
+    public string GetEntries(string u)
+    {
+        var dir = Path.Combine(UserDir(u), "entries");
+        var obj = new JsonObject();
+        foreach (var f in Directory.GetFiles(dir, "*.json").OrderBy(x => x))
+        {
+            var date = Path.GetFileNameWithoutExtension(f);
+            try { obj[date] = JsonNode.Parse(File.ReadAllText(f)); }
+            catch {}
         }
         return obj.ToJsonString();
     }
 
-    
-    
+   
     public void SaveEntries(string u, JsonObject body)
     {
         var dir = Path.Combine(UserDir(u), "entries");
@@ -93,7 +95,6 @@ public sealed class DataStore
         }
     }
 
-    
     public void SaveTicket(string id, string rawJson) =>
         File.WriteAllText(Path.Combine(TicketsDir(), id + ".json"), rawJson);
 }

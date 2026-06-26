@@ -1,5 +1,6 @@
 namespace DietDiary;
 
+
 public sealed class Product
 {
     public string Name { get; set; } = "";
@@ -15,7 +16,7 @@ public sealed class Product
 public sealed class Entry
 {
     public string Name { get; set; } = "";
-    public string Meal { get; set; } = "breakfast"; 
+    public string Meal { get; set; } = "breakfast";
     public double Grams { get; set; }
     public double Cal { get; set; }
     public double Prot { get; set; }
@@ -48,7 +49,6 @@ public sealed class UserProfile
     public double Height { get; set; }
     public string Activity { get; set; } = "moderate"; 
 }
-
 public sealed class SupportTicket
 {
     public string? Id { get; set; }
